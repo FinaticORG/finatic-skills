@@ -19,7 +19,9 @@ Broker support changes. Before writing order code, check with the Finatic Develo
 - `get_doc("/docs/quick-start/trading")` — current trading guide
 - `get_api_reference(<operation or tag>)` — HTTP request/response schema for the order routes under
   `/api/v1/accounts/{accountId}/orders`
-- `get_integration("<broker id>")` — whether the broker supports trading, and its order capabilities
+- `get_order_schema("<broker id>", "<asset class>")` — order types, caveats, modify behavior, and required and optional order fields for that broker
+- `get_broker_capabilities("<broker id>")` — whether the broker supports trading, and place/modify/cancel support
+- `get_broker_health("<broker id>")` — current observed health before you debug a failing order
 - `get_example("place order")`, `lookup_error("<code>")`
 
 Without the MCP, read `https://finatic.dev/llms-full.txt`.

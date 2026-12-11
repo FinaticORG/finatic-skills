@@ -22,6 +22,7 @@ Docs change. Before writing code, check the current contract with the Finatic De
 - `get_api_reference(<operation or tag>)` for the HTTP contract (for example the session routes)
 - `get_webhook_events()` for event types, payload schema, and signing/retry rules
 - `list_integrations()` / `get_integration(id)` for broker auth kind, trading support, and alpha/beta stage
+- `get_broker_capabilities(id)`, `get_broker_timings(id)`, `get_broker_health(id)` for streamed vs polled sync, refresh cadence, and current health
 - `lookup_error("SESSION_INVALID_STATE")` when a call fails
 
 If the MCP is not connected, read `https://finatic.dev/llms-full.txt` (all public docs as Markdown) or
@@ -146,7 +147,8 @@ The `finatic-webhooks` skill has full handler code in Node and Python.
 1. Create a live key (`fntc_live_...`) and keep it in a separate env var from the sandbox key.
 2. Switch `apiEnvironment` / `environment` to `'live'`. Broker paper accounts also run under `live`.
 3. Create a separate `live` webhook subscription with its own secret.
-4. Check the brokers you need with `list_integrations` / `get_integration` (auth kind, trading support, alpha/beta stage).
+4. Check the brokers you need with `list_integrations` / `get_integration` (auth kind, trading support, alpha/beta stage),
+   and `get_broker_capabilities` / `get_broker_health` for sync mode and current health.
 5. Respect plan limits: `429 RATE_LIMIT_EXCEEDED` (honor `Retry-After`) and `403 FEATURE_LIMIT_REACHED` (do not retry
    unchanged). Use `lookup_error` and the Error handling doc for current limits.
 6. Retry only safe reads, with bounded backoff. Never auto-retry an order with a new idempotency key.
