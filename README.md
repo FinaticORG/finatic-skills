@@ -20,7 +20,7 @@ rather than a snapshot.
 https://api.finatic.dev/mcp/developer
 ```
 
-A public, read-only MCP server (Streamable HTTP). No login or API key. Tools:
+A read-only MCP server (Streamable HTTP). The public tools need no login or API key:
 
 | Tool | What it returns |
 |---|---|
@@ -38,6 +38,30 @@ A public, read-only MCP server (Streamable HTTP). No login or API key. Tools:
 
 The main docs pages are also available as MCP resources, and the main guides as MCP prompts.
 
+### Company admin tools (sign in)
+
+```
+https://api.finatic.dev/mcp/developer/admin
+```
+
+Same server, with sign-in. Use this URL and your assistant opens a Finatic sign-in page (with your 2FA code if you use
+2FA), where you pick one company you are an **owner** or **admin** of. The assistant then also gets read-only tools for
+that company:
+
+| Tool | What it returns |
+|---|---|
+| `get_my_company()` | Company name and id, plan, subscription status, limits, this month's usage |
+| `get_usage_and_rate_limits()` | Requests per minute, live and sandbox API calls this month, connected users, enforced limits |
+| `list_api_keys()` | Production and sandbox keys, **masked**, with created, expiry and last-used dates |
+| `list_webhook_endpoints()` | Endpoints and the live and sandbox events each receives (never the signing secret) |
+| `get_webhook_deliveries(endpoint?, event_type?, since?)` | Recent deliveries with status and errors; `delivery_id` shows one payload |
+| `get_theme()` / `get_portal_config()` | Saved Connect theme and catalog filters |
+| `list_my_integrations()` | Institutions your Connect shows, and whether trading is on for your company |
+| `get_sandbox_status()` | Sandbox key, sandbox calls, sandbox webhooks, next steps |
+
+Each tool checks your role on every call, like the dashboard. The tools cannot change anything; changes (keys,
+webhooks, theme) stay in the dashboard for now. Full API keys and webhook secrets are never returned.
+
 ### Connect it
 
 **Claude Code**
@@ -47,6 +71,8 @@ claude mcp add --transport http finatic-developer https://api.finatic.dev/mcp/de
 ```
 
 Add `--scope project` to share it with your team through `.mcp.json`. Installing the plugin below also adds it.
+For the company admin tools, add `https://api.finatic.dev/mcp/developer/admin` instead, then run `/mcp` and choose
+**Authenticate**. In the other clients below, use the `/admin` URL the same way.
 
 **Cursor** — `.cursor/mcp.json` in your project, or `~/.cursor/mcp.json` for all projects:
 

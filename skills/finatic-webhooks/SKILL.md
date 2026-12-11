@@ -4,7 +4,7 @@ description: Build a Finatic webhook receiver. Use when handling Finatic events 
 license: Apache-2.0
 metadata:
   author: Finatic
-  version: "1.0"
+  version: "1.1"
 ---
 
 # Finatic webhooks
@@ -19,6 +19,11 @@ Before coding, fetch the current contract from the Finatic Developer MCP (`https
 - `get_webhook_events()` — event catalog, payload JSON schema, headers, signing and retry rules
 - `get_doc("/docs/webhooks")` — the full webhooks guide
 - `get_example("verify signature")` — current Node and Python snippets
+
+When the user is a company owner or admin signed in to the MCP (`https://api.finatic.dev/mcp/developer/admin`), debug
+with real data: `list_webhook_endpoints()` for the configured URLs and subscribed events, and
+`get_webhook_deliveries(endpoint, event_type, since)` for recent attempts with HTTP status and errors
+(`delivery_id` shows the delivered payload, with signatures and secrets removed).
 
 Without the MCP, read `https://finatic.dev/docs/webhooks` or `https://finatic.dev/llms-full.txt`.
 The event catalog is also public at `GET https://api.finatic.dev/api/v1/webhooks/catalog`. Use the catalog instead of
