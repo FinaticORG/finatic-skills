@@ -1,0 +1,20 @@
+## Finatic
+
+This project uses [Finatic](https://finatic.dev) for brokerage connectivity.
+
+- Live docs: use the Finatic Developer MCP at `https://api.finatic.dev/mcp/developer` (read-only, no login):
+  `search_docs`, `get_doc`, `get_api_reference`, `get_webhook_events`, `list_integrations`, `get_integration`,
+  `lookup_error`, `get_example`. Without it, read https://finatic.dev/llms-full.txt.
+- Skills: https://github.com/FinaticORG/finatic-skills (`finatic-integrate`, `finatic-webhooks`,
+  `finatic-connect-theming`, `finatic-trading`).
+- Flow: backend mints a 90-second one-time token (`v1.getToken()` / `v1.get_token()`) → browser
+  `FinaticConnect.init(token)` + `openPortal({ onEvent })` → wait for `account.grant.created` → store the financial
+  `accountId` → wait for sync readiness → account-scoped reads and trading.
+- The Finatic API key (`fntc_sandbox_` / `fntc_live_`) and webhook secret stay in server-side env vars. Never put them in
+  browser code, prompts, logs, or commits.
+- Never use `companyAccountId` as `{accountId}`. Never store provider connection IDs.
+- Webhooks: verify `X-Finatic-Signature` (HMAC-SHA256 of the raw body) before parsing, dedupe on `eventId`, return 2xx
+  fast, and order per resource by `data.resourceMetadata` (`sequence`/`version`, else `updatedAt`/`eventTime`).
+- Trading: require `canTrade: true`, fetch the account order schema, send an idempotency key, and never retry a write
+  with a new key.
+- Sandbox (`fntc_sandbox_`) is synthetic data; broker paper accounts use `live`. Do not mix their account IDs.

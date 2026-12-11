@@ -1,0 +1,15 @@
+{
+  "name": "finatic",
+  "description": "Finatic skills and the Finatic Developer MCP for building brokerage integrations",
+  "owner": {
+    "name": "Finatic",
+    "url": "https://finatic.dev"
+  },
+  "plugins": [
+    {
+      "name": "finatic",
+      "source": "./",
+      "description": "Agent Skills for integrating Finatic (Connect, webhooks, trading) plus the read-only Finatic Developer MCP for live docs"
+    }
+  ]
+}

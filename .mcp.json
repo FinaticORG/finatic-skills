@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "finatic-developer": {
+      "type": "http",
+      "url": "https://api.finatic.dev/mcp/developer"
+    }
+  }
+}

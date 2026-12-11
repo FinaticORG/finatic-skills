@@ -1,0 +1,162 @@
+---
+name: finatic-integrate
+description: End-to-end Finatic brokerage integration. Use when adding Finatic to an app — getting a sandbox API key, installing the Client/Node/Python SDK, minting one-time tokens, embedding Finatic Connect, storing granted accountIds, waiting for sync readiness, handling signed webhooks (signature verification, retries, out-of-order events), testing in sandbox, and going live.
+license: Apache-2.0
+metadata:
+  author: Finatic
+  version: "1.0"
+---
+
+# Integrate Finatic end to end
+
+Finatic gives your app one account-first API for many brokerages. The flow is always:
+**backend mints a token → user grants accounts in Connect → you store financial `accountId`s → read, trade, and consume webhooks.**
+
+## Use live docs first
+
+Docs change. Before writing code, check the current contract with the Finatic Developer MCP
+(`https://api.finatic.dev/mcp/developer`, no login, read-only):
+
+- `search_docs("quick start")`, then `get_doc("/docs/quick-start/quick-start")`
+- `get_example("one-time token")`, `get_example("open portal")`
+- `get_api_reference(<operation or tag>)` for the HTTP contract (for example the session routes)
+- `get_webhook_events()` for event types, payload schema, and signing/retry rules
+- `list_integrations()` / `get_integration(id)` for broker auth kind, trading support, and alpha/beta stage
+- `lookup_error("SESSION_INVALID_STATE")` when a call fails
+
+If the MCP is not connected, read `https://finatic.dev/llms-full.txt` (all public docs as Markdown) or
+`https://finatic.dev/llms.txt` (index). The SDK READMEs on GitHub are the SDK contracts:
+[Client](https://github.com/FinaticORG/FinaticClientSDK/blob/develop/README.md),
+[Node](https://github.com/FinaticORG/FinaticServerSDK-Node/blob/develop/README.md),
+[Python](https://github.com/FinaticORG/FinaticServerSDK-Python/blob/develop/README.md).
+
+## Rules that never change
+
+- The company API key stays on the backend. Never put it in browser code, `NEXT_PUBLIC_`/Vite env vars, prompts, logs, or agent memory.
+- Store the financial `accountId` from a grant. Never use `companyAccountId` as `{accountId}`; never store provider connection IDs.
+- `onSuccess` from Connect only means the portal user is linked. Durable access is `account.grant.created`.
+- A grant is not the same as data being ready. Wait for `syncStatus === 'ready'`, session sync status `ready`, or `account.sync.succeeded`.
+- Sandbox (`fntc_sandbox_`) is Finatic synthetic data. Broker paper/sim accounts use `live`. Never mix sandbox and live account IDs.
+
+## Step 1 — Get a sandbox API key
+
+The user signs in at `https://finatic.dev/home`, opens **API keys**, and copies a sandbox key (`fntc_sandbox_...`).
+Ask the user to put it in a server-side env var such as `FINATIC_API_KEY`. Do not ask them to paste it into the chat.
+
+## Step 2 — Install the SDK
+
+```bash
+npm install @finatic/server-node      # Node backend
+pip install finatic-server-python     # Python backend
+npm install @finatic/client           # browser, if you embed Connect in your page
+```
+
+## Step 3 — Embed Connect
+
+Pick one flow.
+
+**A. Embedded (Client SDK iframe).** The backend mints a one-time token (TTL 90 seconds) and sends only the token to the browser.
+
+```ts
+// backend (Node)
+import { FinaticServer } from '@finatic/server-node';
+const finatic = new FinaticServer(process.env.FINATIC_API_KEY!, { apiEnvironment: 'sandbox' });
+const oneTimeToken = await finatic.v1.getToken(); // send to the browser only
+```
+
+```python
+# backend (Python)
+import os
+from finatic_server_python import FinaticServer
+finatic = FinaticServer(api_key=os.environ['FINATIC_API_KEY'], sdk_config={'environment': 'sandbox'})
+one_time_token = await finatic.v1.get_token()
+```
+
+```ts
+// browser
+import { FinaticConnect } from '@finatic/client';
+const finatic = await FinaticConnect.init(oneTimeToken, undefined, { apiEnvironment: 'sandbox' });
+await finatic.openPortal({
+  onSuccess: (userId) => console.log('Portal user linked:', userId), // not a grant
+  onEvent: async (eventName, payload) => {
+    if (eventName !== 'account.grant.created') return;
+    const accounts = await finatic.v1.listAccounts({ includeSyncStatus: true });
+    // store accountIds; read only accounts whose syncStatus is 'ready'
+  },
+  onError: (error) => console.error(error),
+});
+```
+
+Mint the token right before `FinaticConnect.init`; do not cache it. Use the constructor plus `getToken()` for this flow —
+`FinaticServer.init()` starts a session (redirect flow).
+
+**B. Redirect (Server SDK).** Keep everything on the backend:
+
+```ts
+const session = await finatic.v1.startSession();
+if (!session.session_id) throw new Error(session.error ?? 'Session start failed');
+const portalUrl = await finatic.v1.getPortalUrl({ mode: 'dark' });
+// Redirect the user to portalUrl. The URL contains a portal token: do not log or persist it.
+```
+
+Then check readiness from the backend with `finatic.v1.getSessionSyncStatus(sessionId)` /
+`get_session_sync_status(session_id)` until `status === 'ready'`. Do not use a fixed sleep.
+
+Connect appearance options are covered by the `finatic-connect-theming` skill.
+
+## Step 4 — Read data
+
+Read only through account-scoped methods with a granted `accountId`:
+`listAccounts`, `listBalances`, `listPositions`, `listOrders`, `listTransactions` (Python: `list_accounts`, ...).
+Client SDK results are `{ success, error, warning }`; Server SDK results are `{ data, errors, warnings, traceId }`.
+Check the error side before using data. Log `traceId`, never credentials.
+
+## Step 5 — Handle webhooks
+
+Create a subscription in the dashboard (**Settings → Webhooks**) with an HTTPS URL, environment (`sandbox` while
+integrating), event types, and a signing secret. Store the secret server-side (for example `FINATIC_WEBHOOK_SECRET`).
+
+Your endpoint must:
+
+1. **Verify the signature on the raw body** before parsing: `X-Finatic-Signature` (also `Finatic-Signature`) is
+   `sha256=<hex>` = HMAC-SHA256 of the exact bytes received, keyed by the subscription secret. Compare in constant time.
+   Reject missing, malformed, or mismatched signatures.
+2. **Deduplicate** on `eventId` before applying side effects. Retries and replays reuse the same `eventId`.
+3. **Acknowledge fast** with a 2xx and process asynchronously. Finatic retries timeouts, transport errors, and non-2xx
+   responses with exponential backoff and jitter.
+4. **Handle out-of-order delivery.** `eventId` carries no order. Order per resource by `data.resourceMetadata.sequence`
+   (or `version`) when present, else by `updatedAt`/`eventTime`; ignore events older than what you applied. Apply
+   `order.created` before a state event with an equal timestamp.
+5. Route by `companyAccountId`, `accountId`, and `grantId`. Keep `live` and `test` deliveries separate.
+
+The `finatic-webhooks` skill has full handler code in Node and Python.
+
+## Step 6 — Test in sandbox
+
+- In the sandbox portal any email, OTP, and broker credentials work. Each email maps to one generated user; use different
+  emails to simulate different users.
+- Sandbox webhooks fire only for actions you take: connecting an account (`account.grant.created`, `account.sync.*`) and
+  placing, modifying, or cancelling orders (`order.created`, `order.updated`, `order.cancelled`).
+- Use dashboard test sends to check routing and signatures. Confirm a re-serialized body fails verification and a
+  duplicate `eventId` does not repeat side effects.
+- Sandbox data is wiped occasionally; do not depend on it persisting.
+
+## Step 7 — Go live
+
+1. Create a live key (`fntc_live_...`) and keep it in a separate env var from the sandbox key.
+2. Switch `apiEnvironment` / `environment` to `'live'`. Broker paper accounts also run under `live`.
+3. Create a separate `live` webhook subscription with its own secret.
+4. Check the brokers you need with `list_integrations` / `get_integration` (auth kind, trading support, alpha/beta stage).
+5. Respect plan limits: `429 RATE_LIMIT_EXCEEDED` (honor `Retry-After`) and `403 FEATURE_LIMIT_REACHED` (do not retry
+   unchanged). Use `lookup_error` and the Error handling doc for current limits.
+6. Retry only safe reads, with bounded backoff. Never auto-retry an order with a new idempotency key.
+
+## Common errors
+
+| Symptom | Fix |
+|---|---|
+| 401 right after `init` | One-time token expired (90 s). Mint it immediately before `FinaticConnect.init`. |
+| `SESSION_INVALID_STATE` | Complete Connect and wait for `account.grant.created`. |
+| `ACCOUNT_ID_TYPE_MISMATCH` | Use the financial `accountId` from `listAccounts` or the grant event. |
+
+Docs: https://finatic.dev/docs/quick-start/quick-start

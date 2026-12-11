@@ -1,0 +1,154 @@
+---
+name: finatic-webhooks
+description: Build a Finatic webhook receiver. Use when handling Finatic events (account.grant.*, account.sync.*, account balance/position/transaction updates, order.* and order.fill.created, connection.reauth.required) — verifying the HMAC-SHA256 signature on the raw body, deduplicating by eventId, acknowledging fast, surviving retries, and applying out-of-order events safely.
+license: Apache-2.0
+metadata:
+  author: Finatic
+  version: "1.0"
+---
+
+# Finatic webhooks
+
+Finatic posts JSON events to an HTTPS endpoint you control, scoped to the company account and account grant that own
+the subscription.
+
+## Use live docs first
+
+Before coding, fetch the current contract from the Finatic Developer MCP (`https://api.finatic.dev/mcp/developer`):
+
+- `get_webhook_events()` — event catalog, payload JSON schema, headers, signing and retry rules
+- `get_doc("/docs/webhooks")` — the full webhooks guide
+- `get_example("verify signature")` — current Node and Python snippets
+
+Without the MCP, read `https://finatic.dev/docs/webhooks` or `https://finatic.dev/llms-full.txt`.
+The event catalog is also public at `GET https://api.finatic.dev/api/v1/webhooks/catalog`. Use the catalog instead of
+hard-coding the event list.
+
+## Set up a subscription
+
+Subscriptions are managed in the dashboard: sign in at `https://finatic.dev/home`, open **Settings → Webhooks**, and set
+an HTTPS URL, the `live` or `sandbox` environment, the event types, and a signing secret. Store the secret server-side
+(for example `FINATIC_WEBHOOK_SECRET`). Never paste it into prompts, logs, or source control.
+
+## Delivery format
+
+Headers include `X-Finatic-Event` (event type), `X-Finatic-Event-Id` / `Finatic-Event-Id`, `X-Finatic-Timestamp` /
+`Finatic-Timestamp`, `X-Finatic-Delivery` (`live` or `test`), and, when a secret is set, `X-Finatic-Signature` and
+`Finatic-Signature` (same value, `sha256=<hex>`).
+
+The body has `schemaVersion`, `eventId`, `eventType`, `createdAt`, `environment`, `companyAccountId`, `accountId`,
+`grantId`, `resource` (`resourceType`, `resourceId`, ...), and `data` with `resourceMetadata`, `old` (when a prior state
+was seen), and `new` (the resource after the change).
+
+## Receiver checklist
+
+1. Read the **raw body** bytes. Do not parse and re-serialize before verifying.
+2. Verify `X-Finatic-Signature` = `sha256=` + hex HMAC-SHA256(secret, raw body), with a constant-time compare.
+   Reject absent, malformed, or mismatched signatures (for example with 401).
+3. Insert `eventId` into a processed-events store (unique key). If it already exists, return 2xx and stop.
+4. Enqueue the event and return 2xx quickly. Any 2xx is success; timeouts, transport errors, and non-2xx responses are
+   retried with exponential backoff and jitter up to the attempt limit.
+5. In the worker, apply events per resource using the ordering rules below.
+6. Route and authorize with `companyAccountId`, `accountId`, and `grantId`. Keep `live` and `test` deliveries apart.
+
+### Node (Web Request/Response handler)
+
+```ts
+import { createHmac, timingSafeEqual } from 'node:crypto';
+
+export async function POST(request: Request) {
+  const rawBody = await request.text();
+  const signature = request.headers.get('x-finatic-signature') ?? '';
+  const expected =
+    'sha256=' +
+    createHmac('sha256', process.env.FINATIC_WEBHOOK_SECRET!).update(rawBody, 'utf8').digest('hex');
+
+  const valid =
+    signature.length === expected.length &&
+    timingSafeEqual(Buffer.from(signature), Buffer.from(expected));
+  if (!valid) return new Response('invalid signature', { status: 401 });
+
+  const event = JSON.parse(rawBody);
+  // if (await alreadyProcessed(event.eventId)) return new Response('ok');
+  // await enqueue(event);
+  return new Response('ok', { status: 200 });
+}
+```
+
+With Express, mount the route with `express.raw({ type: 'application/json' })` so you get the exact bytes.
+
+### Python
+
+```python
+import hashlib
+import hmac
+import os
+
+def is_valid_finatic_signature(raw_body: bytes, signature_header: str) -> bool:
+    expected = 'sha256=' + hmac.new(
+        os.environ['FINATIC_WEBHOOK_SECRET'].encode('utf-8'),
+        raw_body,
+        hashlib.sha256,
+    ).hexdigest()
+    return hmac.compare_digest(signature_header, expected)
+```
+
+In FastAPI use `await request.body()`; in Flask use `request.get_data()`.
+
+## Out-of-order and duplicate events
+
+Deliveries for one resource can arrive out of order, and an event can restate state you already hold.
+`eventId` is only an idempotency key; it carries no order.
+
+Order per `resource.resourceId` using `data.resourceMetadata`:
+
+- `sequence` (when present): apply only if higher than the last applied sequence for that resource.
+- `version` (when present): same rule as `sequence`.
+- Otherwise `updatedAt` and `eventTime`: ignore events older than the state you already applied.
+- An event whose fields equal what you already applied is a safe no-op.
+- Absent fields mean "not provided", never zero.
+
+```ts
+function isNewer(incoming: Meta, applied?: Meta): boolean {
+  if (!applied) return true;
+  if (incoming.sequence != null && applied.sequence != null) return incoming.sequence > applied.sequence;
+  if (incoming.version != null && applied.version != null) return incoming.version > applied.version;
+  const a = Date.parse(incoming.updatedAt ?? incoming.eventTime ?? '');
+  const b = Date.parse(applied.updatedAt ?? applied.eventTime ?? '');
+  if (Number.isNaN(a) || Number.isNaN(b)) return true; // cannot compare: re-read the resource instead of guessing
+  return a >= b; // equal timestamps: see order.created rule below
+}
+```
+
+## Order events
+
+| Event | Sent when | `data.new` |
+|---|---|---|
+| `order.created` | Finatic first sees the order (once) | order |
+| `order.updated` | Status or terms change without a final state, e.g. `PARTIALLY_FILLED` (can repeat) | order |
+| `order.filled` | Order reaches `FILLED` (once) | order |
+| `order.fill.created` | One execution is recorded (once per fill) | fill |
+| `order.cancelled` | Cancelled or expired (once) | order |
+| `order.rejected` | Broker rejected it (once) | order |
+
+- Every order emits `order.created` first. An order first seen already final produces `order.created` plus the final
+  state event; when their timestamps are equal, apply `order.created` first and treat the state event as newer.
+- Execution prices and quantities come from `order.fill.created` (`data.new.fillId`, `orderId`, `quantity`, `price`,
+  `executedAt`, optional `commission` and `venue`). Fills and state events can arrive in either order.
+- `side` can be `UNKNOWN` — direction not proven. Never treat it as `BUY` or `SELL`; for order mirroring, hold or skip
+  until a later event or read carries a proven side.
+
+## Delivery timing
+
+Stream-enabled brokers send order events as the broker reports them. Other brokers are polled in the background
+(about every 5 minutes, never longer than 15). Consume webhooks rather than polling yourself; after your endpoint was
+down, re-read the affected accounts or orders once.
+
+## Testing
+
+- Use a `sandbox` subscription while integrating. In sandbox, events fire only for your own actions: connecting an
+  account in the portal and placing, modifying, or cancelling orders through the API.
+- Use dashboard test sends to validate routing and signatures.
+- Prove that a parsed-and-re-serialized body fails verification and that a duplicate `eventId` causes no second effect.
+
+Docs: https://finatic.dev/docs/webhooks
