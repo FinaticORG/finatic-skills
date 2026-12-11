@@ -6,6 +6,10 @@ This project uses [Finatic](https://finatic.dev) for brokerage connectivity.
   `search_docs`, `get_doc`, `get_api_reference`, `get_webhook_events`, `list_integrations`, `get_integration`,
   `lookup_error`, `get_example`, `get_order_schema`, `get_broker_capabilities`, `get_broker_health`,
   `get_broker_timings`. Without it, read https://finatic.dev/llms-full.txt.
+- Signed in at `https://api.finatic.dev/mcp/developer/admin` (company owner or admin), the same MCP also reads this
+  company's setup, read-only: `get_my_company`, `get_usage_and_rate_limits`, `list_api_keys` (masked),
+  `list_webhook_endpoints`, `get_webhook_deliveries`, `get_theme`, `get_portal_config`, `list_my_integrations`,
+  `get_sandbox_status`. Use them to check setup before asking the user. Changes stay in the dashboard.
 - Skills: https://github.com/FinaticORG/finatic-skills (`finatic-integrate`, `finatic-webhooks`,
   `finatic-connect-theming`, `finatic-trading`).
 - Flow: backend mints a 90-second one-time token (`v1.getToken()` / `v1.get_token()`) → browser
