@@ -1,7 +1,7 @@
 {
   "name": "finatic",
   "displayName": "Finatic",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Agent Skills for integrating Finatic (Connect, webhooks, trading) plus the read-only Finatic Developer MCP for live docs and company setup",
   "author": {
     "name": "Finatic",

@@ -4,7 +4,7 @@ description: End-to-end Finatic brokerage integration. Use when adding Finatic t
 license: Apache-2.0
 metadata:
   author: Finatic
-  version: "1.1"
+  version: "1.2"
 ---
 
 # Integrate Finatic end to end
@@ -28,8 +28,13 @@ Docs change. Before writing code, check the current contract with the Finatic De
 If the user is a company owner or admin and has signed in to the MCP (`https://api.finatic.dev/mcp/developer/admin`),
 check their setup instead of asking: `get_my_company()` (plan, limits, trading flag), `get_sandbox_status()` (sandbox
 key, first calls, sandbox webhooks, next steps), `list_api_keys()` (masked keys and expiry), `list_webhook_endpoints()`,
-and `list_my_integrations()` (what their Connect shows). These tools are read-only: send the user to the dashboard
-links they return to make changes.
+and `list_my_integrations()` (what their Connect shows).
+
+If they allowed the app to propose changes when connecting, set up the sandbox for them: `create_api_key("sandbox")`,
+`create_webhook_endpoint(url, events, modes=["sandbox"])`, then `send_test_webhook(...)` and check it with
+`get_webhook_deliveries`. Write tools only **propose**: each returns an approval link. Give it to the user; they approve in their browser with 2FA (a "yes" in chat is not approval), then call `get_action_status(action_id)`. New API keys and webhook secrets are shown to the user once on that page and never to you: ask the user to put them in the server environment (`FINATIC_API_KEY`, `FINATIC_WEBHOOK_SECRET`) themselves, and never ask them to paste one into the chat. Without write access, send the user to the dashboard links the tools return.
+To create a sandbox connection and place a sandbox order, run the SDK quick-start with the sandbox key the user stored
+(`get_doc("/docs/quick-start/quick-start")`); there is no MCP tool for those.
 
 If the MCP is not connected, read `https://finatic.dev/llms-full.txt` (all public docs as Markdown) or
 `https://finatic.dev/llms.txt` (index). The SDK READMEs on GitHub are the SDK contracts:

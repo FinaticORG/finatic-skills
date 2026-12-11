@@ -59,8 +59,14 @@ that company:
 | `list_my_integrations()` | Institutions your Connect shows, and whether trading is on for your company |
 | `get_sandbox_status()` | Sandbox key, sandbox calls, sandbox webhooks, next steps |
 
-Each tool checks your role on every call, like the dashboard. The tools cannot change anything; changes (keys,
-webhooks, theme) stay in the dashboard for now. Full API keys and webhook secrets are never returned.
+Each tool checks your role on every call, like the dashboard. Full API keys and webhook secrets are never returned.
+
+If you tick **Let the app propose changes** when you connect, the assistant also gets write tools: `create_api_key`,
+`rotate_api_key`, `revoke_api_key`, `create_webhook_endpoint`, `update_webhook_endpoint`, `delete_webhook_endpoint`,
+`rotate_webhook_secret`, `send_test_webhook`, `update_theme`, `update_portal_config`, and `get_action_status`. They only
+propose a change: you approve each one on a Finatic page in your browser, with a fresh 2FA code (production key changes
+require 2FA). Proposals expire after 15 minutes. New keys and secrets are shown to you once there and never to the
+assistant. Details: https://finatic.dev/docs/build-with-ai#company-admin-changes
 
 ### Connect it
 
