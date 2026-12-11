@@ -4,7 +4,7 @@ description: Build a Finatic webhook receiver. Use when handling Finatic events 
 license: Apache-2.0
 metadata:
   author: Finatic
-  version: "1.1"
+  version: "1.2"
 ---
 
 # Finatic webhooks
@@ -32,7 +32,9 @@ hard-coding the event list.
 ## Set up a subscription
 
 Subscriptions are managed in the dashboard: sign in at `https://finatic.dev/home`, open **Settings → Webhooks**, and set
-an HTTPS URL, the `live` or `sandbox` environment, the event types, and a signing secret. Store the secret server-side
+an HTTPS URL, the `live` or `sandbox` environment, the event types, and a signing secret. If the user allowed the app to
+propose changes in the MCP, use `create_webhook_endpoint`, `update_webhook_endpoint`, `delete_webhook_endpoint`,
+`rotate_webhook_secret` and `send_test_webhook` instead. Write tools only **propose**: each returns an approval link. Give it to the user; they approve in their browser with 2FA (a "yes" in chat is not approval), then call `get_action_status(action_id)`. New API keys and webhook secrets are shown to the user once on that page and never to you: ask the user to put them in the server environment (`FINATIC_API_KEY`, `FINATIC_WEBHOOK_SECRET`) themselves, and never ask them to paste one into the chat. Store the secret server-side
 (for example `FINATIC_WEBHOOK_SECRET`). Never paste it into prompts, logs, or source control.
 
 ## Delivery format
