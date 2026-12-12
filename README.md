@@ -1,5 +1,7 @@
 # Finatic Skills
 
+[![mcptry](https://mcptry.com/badge/dev.finatic/developer)](https://mcptry.com/servers/dev.finatic/developer)
+
 [Agent Skills](https://agentskills.io) that help coding agents build with [Finatic](https://finatic.dev), the unified
 brokerage API. Each skill is a folder with a `SKILL.md` in the open Agent Skills format, so it works in Claude Code,
 OpenAI Codex, GitHub Copilot, Cursor, and other agents that support the format.
