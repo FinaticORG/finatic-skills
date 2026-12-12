@@ -116,6 +116,16 @@ or `codex mcp add finatic-developer --url https://api.finatic.dev/mcp/developer`
 
 Older setups that use `.vscode/mcp.json` take `{"servers": {"finatic-developer": {"type": "http", "url": "https://api.finatic.dev/mcp/developer"}}}`.
 
+**Cline** — MCP Servers → Configure → `cline_mcp_settings.json`:
+
+```json
+{
+  "mcpServers": {
+    "finatic-developer": { "type": "streamableHttp", "url": "https://api.finatic.dev/mcp/developer" }
+  }
+}
+```
+
 **Other clients** — add a remote MCP server of type Streamable HTTP with the URL above.
 
 No MCP client? Agents can read the same docs as plain text:
