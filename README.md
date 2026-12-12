@@ -4,6 +4,9 @@
 brokerage API. Each skill is a folder with a `SKILL.md` in the open Agent Skills format, so it works in Claude Code,
 OpenAI Codex, GitHub Copilot, Cursor, and other agents that support the format.
 
+**Install:** `npx skills add FinaticORG/finatic-skills` (any agent) or, in Claude Code,
+`/plugin marketplace add FinaticORG/finatic-skills` then `/plugin install finatic@finatic` (skills plus the MCP server).
+
 | Skill | Use it for |
 |---|---|
 | [`finatic-integrate`](skills/finatic-integrate/SKILL.md) | End to end: API key → SDK → embed Connect → webhooks → sandbox → go live |
@@ -20,7 +23,9 @@ rather than a snapshot.
 https://api.finatic.dev/mcp/developer
 ```
 
-A read-only MCP server (Streamable HTTP). The public tools need no login or API key:
+An MCP server (Streamable HTTP) with three tiers. The public docs tools need no login or API key; company admins can
+sign in with OAuth 2.1 for read-only setup tools, and opt in to write tools that only propose changes for approval in
+the browser. Public tools:
 
 | Tool | What it returns |
 |---|---|
@@ -171,7 +176,9 @@ tells any coding agent how to work with Finatic safely and where the live docs a
 ## Security
 
 The skills never need your API key or webhook secret. Keep them in server-side environment variables and do not paste
-them into prompts. The Developer MCP is read-only and serves only public documentation.
+them into prompts. Without sign-in the Developer MCP serves only public documentation and broker data. Signed in
+(OAuth 2.1 with PKCE), it reads your own company's setup and never returns full API keys or webhook secrets; write tools
+only propose a change that you approve in the browser with 2FA. It cannot place orders or move money.
 
 ## Links
 
