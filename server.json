@@ -3,7 +3,7 @@
   "name": "dev.finatic/developer",
   "title": "Finatic Developer MCP",
   "description": "Finatic docs, API reference, and broker data for AI agents building on the Finatic brokerage API.",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "websiteUrl": "https://finatic.dev/docs/build-with-ai",
   "icons": [
     {
@@ -11,13 +11,6 @@
       "mimeType": "image/png",
       "sizes": [
         "512x512"
-      ]
-    },
-    {
-      "src": "https://raw.githubusercontent.com/FinaticORG/finatic-skills/main/assets/finatic-logo.svg",
-      "mimeType": "image/svg+xml",
-      "sizes": [
-        "any"
       ]
     }
   ],
