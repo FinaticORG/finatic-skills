@@ -4,6 +4,9 @@
 brokerage API. Each skill is a folder with a `SKILL.md` in the open Agent Skills format, so it works in Claude Code,
 OpenAI Codex, GitHub Copilot, Cursor, and other agents that support the format.
 
+**Install:** `npx skills add FinaticORG/finatic-skills` (any agent) or, in Claude Code,
+`/plugin marketplace add FinaticORG/finatic-skills` then `/plugin install finatic@finatic` (skills plus the MCP server).
+
 | Skill | Use it for |
 |---|---|
 | [`finatic-integrate`](skills/finatic-integrate/SKILL.md) | End to end: API key → SDK → embed Connect → webhooks → sandbox → go live |
@@ -20,7 +23,9 @@ rather than a snapshot.
 https://api.finatic.dev/mcp/developer
 ```
 
-A public, read-only MCP server (Streamable HTTP). No login or API key. Tools:
+An MCP server (Streamable HTTP) with three tiers. The public docs tools need no login or API key; company admins can
+sign in with OAuth 2.1 for read-only setup tools, and opt in to write tools that only propose changes for approval in
+the browser. Public tools:
 
 | Tool | What it returns |
 |---|---|
@@ -38,6 +43,36 @@ A public, read-only MCP server (Streamable HTTP). No login or API key. Tools:
 
 The main docs pages are also available as MCP resources, and the main guides as MCP prompts.
 
+### Company admin tools (sign in)
+
+```
+https://api.finatic.dev/mcp/developer/admin
+```
+
+Same server, with sign-in. Use this URL and your assistant opens a Finatic sign-in page (with your 2FA code if you use
+2FA), where you pick one company you are an **owner** or **admin** of. The assistant then also gets read-only tools for
+that company:
+
+| Tool | What it returns |
+|---|---|
+| `get_my_company()` | Company name and id, plan, subscription status, limits, this month's usage |
+| `get_usage_and_rate_limits()` | Requests per minute, live and sandbox API calls this month, connected users, enforced limits |
+| `list_api_keys()` | Production and sandbox keys, **masked**, with created, expiry and last-used dates |
+| `list_webhook_endpoints()` | Endpoints and the live and sandbox events each receives (never the signing secret) |
+| `get_webhook_deliveries(endpoint?, event_type?, since?)` | Recent deliveries with status and errors; `delivery_id` shows one payload |
+| `get_theme()` / `get_portal_config()` | Saved Connect theme and catalog filters |
+| `list_my_integrations()` | Institutions your Connect shows, and whether trading is on for your company |
+| `get_sandbox_status()` | Sandbox key, sandbox calls, sandbox webhooks, next steps |
+
+Each tool checks your role on every call, like the dashboard. Full API keys and webhook secrets are never returned.
+
+If you tick **Let the app propose changes** when you connect, the assistant also gets write tools: `create_api_key`,
+`rotate_api_key`, `revoke_api_key`, `create_webhook_endpoint`, `update_webhook_endpoint`, `delete_webhook_endpoint`,
+`rotate_webhook_secret`, `send_test_webhook`, `update_theme`, `update_portal_config`, and `get_action_status`. They only
+propose a change: you approve each one on a Finatic page in your browser, with a fresh 2FA code (production key changes
+require 2FA). Proposals expire after 15 minutes. New keys and secrets are shown to you once there and never to the
+assistant. Details: https://finatic.dev/docs/build-with-ai#company-admin-changes
+
 ### Connect it
 
 **Claude Code**
@@ -47,6 +82,8 @@ claude mcp add --transport http finatic-developer https://api.finatic.dev/mcp/de
 ```
 
 Add `--scope project` to share it with your team through `.mcp.json`. Installing the plugin below also adds it.
+For the company admin tools, add `https://api.finatic.dev/mcp/developer/admin` instead, then run `/mcp` and choose
+**Authenticate**. In the other clients below, use the `/admin` URL the same way.
 
 **Cursor** — `.cursor/mcp.json` in your project, or `~/.cursor/mcp.json` for all projects:
 
@@ -139,7 +176,9 @@ tells any coding agent how to work with Finatic safely and where the live docs a
 ## Security
 
 The skills never need your API key or webhook secret. Keep them in server-side environment variables and do not paste
-them into prompts. The Developer MCP is read-only and serves only public documentation.
+them into prompts. Without sign-in the Developer MCP serves only public documentation and broker data. Signed in
+(OAuth 2.1 with PKCE), it reads your own company's setup and never returns full API keys or webhook secrets; write tools
+only propose a change that you approve in the browser with 2FA. It cannot place orders or move money.
 
 ## Links
 

@@ -9,7 +9,7 @@
     {
       "name": "finatic",
       "source": "./",
-      "description": "Agent Skills for integrating Finatic (Connect, webhooks, trading) plus the read-only Finatic Developer MCP for live docs"
+      "description": "Agent Skills for integrating Finatic (Connect, webhooks, trading) plus the Finatic Developer MCP for live docs and company setup"
     }
   ]
 }
