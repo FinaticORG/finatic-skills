@@ -24,6 +24,7 @@ This project uses [Finatic](https://finatic.dev) for brokerage connectivity.
 - Never use `companyAccountId` as `{accountId}`. Never store provider connection IDs.
 - Webhooks: verify `X-Finatic-Signature` (HMAC-SHA256 of the raw body) before parsing, dedupe on `eventId`, return 2xx
   fast, and order per resource by `data.resourceMetadata` (`sequence`/`version`, else `updatedAt`/`eventTime`).
-- Trading: require `canTrade: true`, fetch the account order schema, send an idempotency key, and never retry a write
+- Trading: build order bodies from `get_order_schema` (or `https://finatic.dev/order-schemas.json`), never by guessing;
+  require `canTrade: true`, check the account order schema, send an idempotency key, and never retry a write
   with a new key.
 - Sandbox (`fntc_sandbox_`) is synthetic data; broker paper accounts use `live`. Do not mix their account IDs.

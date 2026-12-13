@@ -39,7 +39,7 @@ the browser. Public tools:
 | `list_integrations()` / `get_integration(id)` | Supported brokers: auth kind, trading support, alpha/beta stage |
 | `lookup_error(code)` | Meaning of an error code or status and what to do |
 | `get_example(topic)` | SDK snippets from the docs |
-| `get_order_schema(broker, asset_class?)` | A broker's order types per asset class, caveats, modify behavior, and order fields |
+| `get_order_schema(broker, action?, asset_type?)` | A broker's exact order bodies: order types per asset type, required fields, `timeInForce` values, multi-leg, modify and cancel behavior, validated example bodies, and the JSON Schema. Also public without MCP at `https://finatic.dev/order-schemas.json` and `GET https://api.finatic.dev/api/v1/integrations/{broker}/order-schema` |
 | `get_broker_capabilities(broker)` | Read and trade support, streamed or polled sync per resource, webhooks |
 | `get_broker_health(broker?)` | Current observed health, as shown on the integration pages |
 | `get_broker_timings(broker?)` | Sync cadence and observed broker API latency |
