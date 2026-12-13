@@ -1,7 +1,7 @@
 # Finatic Skills
 
 [![mcptry](https://mcptry.com/badge/dev.finatic/developer)](https://mcptry.com/servers/dev.finatic/developer)
-[![Finatic Developer MCP connector](https://glama.ai/mcp/connectors/dev.finatic/developer/badges/score.svg)](https://glama.ai/mcp/connectors/dev.finatic/developer)
+[![Finatic Developer MCP MCP connector – tool definition quality and endpoint health on Glama](https://glama.ai/mcp/connectors/dev.finatic/developer/badges/score.svg)](https://glama.ai/mcp/connectors/dev.finatic/developer)
 
 [Agent Skills](https://agentskills.io) that help coding agents build with [Finatic](https://finatic.dev), the unified
 brokerage API. Each skill is a folder with a `SKILL.md` in the open Agent Skills format, so it works in Claude Code,
