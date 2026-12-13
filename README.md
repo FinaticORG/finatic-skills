@@ -49,7 +49,7 @@ The main docs pages are also available as MCP resources, and the main guides as 
 ### Company tools (sign in)
 
 Same URL. When you ask for something about your company (for example "which Finatic company am I connected to?"), your
-assistant asks you to sign in to Finatic. Signing in needs two-factor authentication (2FA) turned on, and you pick one
+assistant asks you to sign in to Finatic (with your 2FA code if your account uses 2FA), and you pick one
 company you are an **owner** or **admin** of. The assistant then also gets these read tools for that company:
 
 | Tool | What it returns |
@@ -68,8 +68,8 @@ Each tool checks your role on every call, like the dashboard. Full API keys and 
 If you tick **Let the app propose changes** when you connect, the assistant also gets write tools: `create_api_key`,
 `rotate_api_key`, `revoke_api_key`, `create_webhook_endpoint`, `update_webhook_endpoint`, `delete_webhook_endpoint`,
 `rotate_webhook_secret`, `send_test_webhook`, `update_theme`, `update_portal_config`, and `get_action_status`. They only
-propose a change: you approve each one on a Finatic page in your browser, with a fresh 2FA code (production key changes
-require 2FA). Proposals expire after 15 minutes. New keys and secrets are shown to you once there and never to the
+propose a change: you approve each one on a Finatic page in your browser, with a fresh 2FA code if you use 2FA
+(production key changes require 2FA). Proposals expire after 15 minutes. New keys and secrets are shown to you once there and never to the
 assistant. Details: https://finatic.dev/docs/build-with-ai#company-admin-changes
 
 ### Connect it
@@ -332,7 +332,7 @@ tells any coding agent how to work with Finatic safely and where the live docs a
 The skills never need your API key or webhook secret. Keep them in server-side environment variables and do not paste
 them into prompts. Without sign-in the Developer MCP serves only public documentation and broker data. Signed in
 (OAuth 2.1 with PKCE), it reads your own company's setup and never returns full API keys or webhook secrets; write tools
-only propose a change that you approve in the browser with 2FA. It cannot place orders or move money.
+only propose a change that you approve in the browser. It cannot place orders or move money.
 
 ## Links
 

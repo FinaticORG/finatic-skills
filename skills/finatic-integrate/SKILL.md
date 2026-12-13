@@ -32,7 +32,7 @@ and `list_my_integrations()` (what their Connect shows).
 
 If they allowed the app to propose changes when connecting, set up the sandbox for them: `create_api_key("sandbox")`,
 `create_webhook_endpoint(url, events, modes=["sandbox"])`, then `send_test_webhook(...)` and check it with
-`get_webhook_deliveries`. Write tools only **propose**: each returns an approval link. Give it to the user; they approve in their browser with 2FA (a "yes" in chat is not approval), then call `get_action_status(action_id)`. New API keys and webhook secrets are shown to the user once on that page and never to you: ask the user to put them in the server environment (`FINATIC_API_KEY`, `FINATIC_WEBHOOK_SECRET`) themselves, and never ask them to paste one into the chat. Without write access, send the user to the dashboard links the tools return.
+`get_webhook_deliveries`. Write tools only **propose**: each returns an approval link. Give it to the user; they approve in their browser (with a fresh 2FA code if they use 2FA; a "yes" in chat is not approval), then call `get_action_status(action_id)`. New API keys and webhook secrets are shown to the user once on that page and never to you: ask the user to put them in the server environment (`FINATIC_API_KEY`, `FINATIC_WEBHOOK_SECRET`) themselves, and never ask them to paste one into the chat. Without write access, send the user to the dashboard links the tools return.
 To create a sandbox connection and place a sandbox order, run the SDK quick-start with the sandbox key the user stored
 (`get_doc("/docs/quick-start/quick-start")`); there is no MCP tool for those.
 
