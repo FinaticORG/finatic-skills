@@ -131,24 +131,13 @@ No MCP client? Agents can read the same docs as plain text:
 [`llms.txt`](https://finatic.dev/llms.txt) (index) and [`llms-full.txt`](https://finatic.dev/llms-full.txt) (all public
 docs as Markdown).
 
-## Finatic Portfolio MCP
+## Reading your own brokerage accounts
 
-```
-https://api.finatic.dev/mcp
-```
+This plugin is for building on Finatic. If you want your AI assistant to read **your own** brokerage accounts instead,
+use the separate **Finatic Portfolio** connector in the Claude directory (search for "Finatic Portfolio"). It is not part
+of this plugin.
 
-A separate MCP server for people who want their AI assistant to read **their own** brokerage data through Finatic.
-Add the URL as a remote MCP server (Streamable HTTP); your client opens a Finatic sign-in page (OAuth 2.1 with PKCE),
-where you connect brokers and choose which accounts and data categories that app may read. Each app sees only what you
-approved for it, and you can revoke it at any time. Tools include `list_connections`, `list_accounts`, `get_balances`,
-`get_positions`, `get_orders`, `get_transactions` and `get_manage_connections_link`. Sign-in access is read-only: it
-cannot place orders or move money.
-
-```bash
-claude mcp add --transport http finatic https://api.finatic.dev/mcp
-```
-
-Official MCP Registry names: `dev.finatic/developer` (Developer MCP) and `dev.finatic/portfolio` (this server).
+Official MCP Registry name for this plugin's server: `dev.finatic/developer`.
 
 ## Supported brokers
 
