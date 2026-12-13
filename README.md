@@ -42,6 +42,7 @@ the browser. Public tools:
 | `get_broker_capabilities(broker)` | Read and trade support, streamed or polled sync per resource, webhooks |
 | `get_broker_health(broker?)` | Current observed health, as shown on the integration pages |
 | `get_broker_timings(broker?)` | Sync cadence and observed broker API latency |
+| `get_theme_schema(group?)` | Every Connect theme token: format, light and dark defaults, rules enforced on save, contrast guidance, and example themes |
 
 The main docs pages are also available as MCP resources, and the main guides as MCP prompts.
 

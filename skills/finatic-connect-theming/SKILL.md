@@ -1,10 +1,10 @@
 ---
 name: finatic-connect-theming
-description: Configure how Finatic Connect looks and behaves in your app. Use when embedding Connect with openPortal (iframe) or getPortalUrl (redirect), choosing light or dark mode, pre-filling the user's email, handling portal host events, or when a user asks to brand Connect or choose which brokers appear.
+description: Configure how Finatic Connect looks and behaves in your app. Use when embedding Connect with openPortal (iframe) or getPortalUrl (redirect), choosing light or dark mode, pre-filling the user's email, handling portal host events, or when a user asks to brand Connect, design a Connect theme, or choose which brokers appear.
 license: Apache-2.0
 metadata:
   author: Finatic
-  version: "1.2"
+  version: "1.3"
 ---
 
 # Finatic Connect appearance and embedding
@@ -17,10 +17,16 @@ Check the current options with the Finatic Developer MCP (`https://api.finatic.d
 `get_doc("/docs/quick-start/portal-configuration")`, `get_doc("/docs/quick-start/connecting-brokers")`,
 `get_example("open portal")`. Without the MCP, read `https://finatic.dev/llms-full.txt`.
 Only use options the docs describe; do not invent SDK parameters.
+To design a theme, call `get_theme_schema()` (or `get_theme_schema(group="colors")`): every supported token with its
+format, light and dark defaults, the rules enforced on save, contrast guidance, and example themes that pass
+validation. Only use token ids it lists. Set both light and dark, use CSS units (`12px`, not `12`), use a curated font
+id for `font-family` / `font-family-heading` (the same in both modes), and aim for WCAG AA contrast (4.5:1 for text).
+Without the MCP, read `https://finatic.dev/connect-theme-schema.json`.
 Signed in as a company owner or admin (`https://api.finatic.dev/mcp/developer/admin`), read the company's current
 settings first: `get_theme()` (saved Theme Studio theme), `get_portal_config()` (catalog filters) and
 `list_my_integrations()` (which institutions Connect shows). If the user allowed the app to propose changes, use
-`update_theme(light, dark)` (token changes merged into the saved theme; `null` removes a token) and
+`update_theme(light, dark)` (token changes keyed by `get_theme_schema` ids, such as `primary` or
+`global-components.button.radius`, merged into the saved theme; `null` removes a token) and
 `update_portal_config(allowed_broker_ids, kind, asset_types, stages)`. Each returns a link the user opens to approve in
 the browser with 2FA; then check `get_action_status(action_id)`. Otherwise changes are made in the console.
 
