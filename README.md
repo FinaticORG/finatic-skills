@@ -26,9 +26,9 @@ rather than a snapshot.
 https://api.finatic.dev/mcp/developer
 ```
 
-An MCP server (Streamable HTTP) with three tiers. The public docs tools need no login or API key; company admins can
-sign in with OAuth 2.1 for read-only setup tools, and opt in to write tools that only propose changes for approval in
-the browser. Public tools:
+An MCP server (Streamable HTTP). The public docs tools need no login or API key. Company owners and admins can sign in
+with OAuth 2.1 on the same URL to read their company's setup, and can opt in to tools that only propose changes, which
+they approve in the browser. Public tools:
 
 | Tool | What it returns |
 |---|---|
@@ -46,15 +46,11 @@ the browser. Public tools:
 
 The main docs pages are also available as MCP resources, and the main guides as MCP prompts.
 
-### Company admin tools (sign in)
+### Company tools (sign in)
 
-```
-https://api.finatic.dev/mcp/developer/admin
-```
-
-Same server, with sign-in. Use this URL and your assistant opens a Finatic sign-in page (with your 2FA code if you use
-2FA), where you pick one company you are an **owner** or **admin** of. The assistant then also gets read-only tools for
-that company:
+Same URL. When you ask for something about your company (for example "which Finatic company am I connected to?"), your
+assistant asks you to sign in to Finatic (with your 2FA code if your account uses 2FA), and you pick one
+company you are an **owner** or **admin** of. The assistant then also gets these read tools for that company:
 
 | Tool | What it returns |
 |---|---|
@@ -72,8 +68,8 @@ Each tool checks your role on every call, like the dashboard. Full API keys and 
 If you tick **Let the app propose changes** when you connect, the assistant also gets write tools: `create_api_key`,
 `rotate_api_key`, `revoke_api_key`, `create_webhook_endpoint`, `update_webhook_endpoint`, `delete_webhook_endpoint`,
 `rotate_webhook_secret`, `send_test_webhook`, `update_theme`, `update_portal_config`, and `get_action_status`. They only
-propose a change: you approve each one on a Finatic page in your browser, with a fresh 2FA code (production key changes
-require 2FA). Proposals expire after 15 minutes. New keys and secrets are shown to you once there and never to the
+propose a change: you approve each one on a Finatic page in your browser, with a fresh 2FA code if you use 2FA
+(production key changes require 2FA). Proposals expire after 15 minutes. New keys and secrets are shown to you once there and never to the
 assistant. Details: https://finatic.dev/docs/build-with-ai#company-admin-changes
 
 ### Connect it
@@ -85,8 +81,8 @@ claude mcp add --transport http finatic-developer https://api.finatic.dev/mcp/de
 ```
 
 Add `--scope project` to share it with your team through `.mcp.json`. Installing the plugin below also adds it.
-For the company admin tools, add `https://api.finatic.dev/mcp/developer/admin` instead, then run `/mcp` and choose
-**Authenticate**. In the other clients below, use the `/admin` URL the same way.
+For the company tools, keep the same URL: when a company tool needs sign-in, run `/mcp` and choose **Authenticate**.
+Other clients below show their own sign-in prompt on the same URL.
 
 **Cursor** — `.cursor/mcp.json` in your project, or `~/.cursor/mcp.json` for all projects:
 
@@ -336,7 +332,7 @@ tells any coding agent how to work with Finatic safely and where the live docs a
 The skills never need your API key or webhook secret. Keep them in server-side environment variables and do not paste
 them into prompts. Without sign-in the Developer MCP serves only public documentation and broker data. Signed in
 (OAuth 2.1 with PKCE), it reads your own company's setup and never returns full API keys or webhook secrets; write tools
-only propose a change that you approve in the browser with 2FA. It cannot place orders or move money.
+only propose a change that you approve in the browser. It cannot place orders or move money.
 
 ## Links
 
