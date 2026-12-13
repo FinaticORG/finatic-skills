@@ -17,8 +17,8 @@ Check the current options with the Finatic Developer MCP (`https://api.finatic.d
 `get_doc("/docs/quick-start/portal-configuration")`, `get_doc("/docs/quick-start/connecting-brokers")`,
 `get_example("open portal")`. Without the MCP, read `https://finatic.dev/llms-full.txt`.
 Only use options the docs describe; do not invent SDK parameters.
-Signed in as a company owner or admin (`https://api.finatic.dev/mcp/developer/admin`), read the company's current
-settings first: `get_theme()` (saved Theme Studio theme), `get_portal_config()` (catalog filters) and
+If the company tools are available on this connection (the user signed in as a company owner or admin), read the
+company's current settings first: `get_theme()` (saved Theme Studio theme), `get_portal_config()` (catalog filters) and
 `list_my_integrations()` (which institutions Connect shows). If the user allowed the app to propose changes, use
 `update_theme(light, dark)` (token changes merged into the saved theme; `null` removes a token) and
 `update_portal_config(allowed_broker_ids, kind, asset_types, stages)`. Each returns a link the user opens to approve in

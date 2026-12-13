@@ -20,8 +20,8 @@ Before coding, fetch the current contract from the Finatic Developer MCP (`https
 - `get_doc("/docs/webhooks")` — the full webhooks guide
 - `get_example("verify signature")` — current Node and Python snippets
 
-When the user is a company owner or admin signed in to the MCP (`https://api.finatic.dev/mcp/developer/admin`), debug
-with real data: `list_webhook_endpoints()` for the configured URLs and subscribed events, and
+If the company tools are available on this connection (the user signed in as a company owner or admin), debug with
+real data: `list_webhook_endpoints()` for the configured URLs and subscribed events, and
 `get_webhook_deliveries(endpoint, event_type, since)` for recent attempts with HTTP status and errors
 (`delivery_id` shows the delivered payload, with signatures and secrets removed).
 

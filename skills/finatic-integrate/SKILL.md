@@ -15,7 +15,7 @@ Finatic gives your app one account-first API for many brokerages. The flow is al
 ## Use live docs first
 
 Docs change. Before writing code, check the current contract with the Finatic Developer MCP
-(`https://api.finatic.dev/mcp/developer`, no login, read-only):
+(`https://api.finatic.dev/mcp/developer`; the docs tools need no login):
 
 - `search_docs("quick start")`, then `get_doc("/docs/quick-start/quick-start")`
 - `get_example("one-time token")`, `get_example("open portal")`
@@ -25,8 +25,8 @@ Docs change. Before writing code, check the current contract with the Finatic De
 - `get_broker_capabilities(id)`, `get_broker_timings(id)`, `get_broker_health(id)` for streamed vs polled sync, refresh cadence, and current health
 - `lookup_error("SESSION_INVALID_STATE")` when a call fails
 
-If the user is a company owner or admin and has signed in to the MCP (`https://api.finatic.dev/mcp/developer/admin`),
-check their setup instead of asking: `get_my_company()` (plan, limits, trading flag), `get_sandbox_status()` (sandbox
+If the company tools are available on this connection (the user signed in as a company owner or admin), check their
+setup instead of asking: `get_my_company()` (plan, limits, trading flag), `get_sandbox_status()` (sandbox
 key, first calls, sandbox webhooks, next steps), `list_api_keys()` (masked keys and expiry), `list_webhook_endpoints()`,
 and `list_my_integrations()` (what their Connect shows).
 

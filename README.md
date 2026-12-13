@@ -26,9 +26,9 @@ rather than a snapshot.
 https://api.finatic.dev/mcp/developer
 ```
 
-An MCP server (Streamable HTTP) with three tiers. The public docs tools need no login or API key; company admins can
-sign in with OAuth 2.1 for read-only setup tools, and opt in to write tools that only propose changes for approval in
-the browser. Public tools:
+An MCP server (Streamable HTTP). The public docs tools need no login or API key. Company owners and admins can sign in
+with OAuth 2.1 on the same URL to read their company's setup, and can opt in to tools that only propose changes, which
+they approve in the browser. Public tools:
 
 | Tool | What it returns |
 |---|---|
@@ -46,15 +46,11 @@ the browser. Public tools:
 
 The main docs pages are also available as MCP resources, and the main guides as MCP prompts.
 
-### Company admin tools (sign in)
+### Company tools (sign in)
 
-```
-https://api.finatic.dev/mcp/developer/admin
-```
-
-Same server, with sign-in. Use this URL and your assistant opens a Finatic sign-in page (with your 2FA code if you use
-2FA), where you pick one company you are an **owner** or **admin** of. The assistant then also gets read-only tools for
-that company:
+Same URL. When you ask for something about your company (for example "which Finatic company am I connected to?"), your
+assistant asks you to sign in to Finatic. Signing in needs two-factor authentication (2FA) turned on, and you pick one
+company you are an **owner** or **admin** of. The assistant then also gets these read tools for that company:
 
 | Tool | What it returns |
 |---|---|
@@ -85,8 +81,8 @@ claude mcp add --transport http finatic-developer https://api.finatic.dev/mcp/de
 ```
 
 Add `--scope project` to share it with your team through `.mcp.json`. Installing the plugin below also adds it.
-For the company admin tools, add `https://api.finatic.dev/mcp/developer/admin` instead, then run `/mcp` and choose
-**Authenticate**. In the other clients below, use the `/admin` URL the same way.
+For the company tools, keep the same URL: when a company tool needs sign-in, run `/mcp` and choose **Authenticate**.
+Other clients below show their own sign-in prompt on the same URL.
 
 **Cursor** — `.cursor/mcp.json` in your project, or `~/.cursor/mcp.json` for all projects:
 
