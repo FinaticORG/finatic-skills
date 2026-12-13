@@ -17,7 +17,7 @@ The Finatic Developer MCP is a hosted remote server. There is nothing to clone, 
 
    Clients that name the transport differently use type `http` or "Streamable HTTP" with the same URL.
 
-2. Reload the MCP servers. The read-only docs tools appear, including `search_docs`, `get_doc`, `get_api_reference`,
+2. Reload the MCP servers. The public docs tools appear, including `search_docs`, `get_doc`, `get_api_reference`,
    `get_webhook_events`, `list_integrations`, `get_integration`, `lookup_error`, `get_example`, `get_order_schema`,
    `get_broker_capabilities`, `get_broker_health`, `get_broker_timings`.
 
