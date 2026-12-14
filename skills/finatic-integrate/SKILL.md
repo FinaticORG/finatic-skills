@@ -53,8 +53,10 @@ If the MCP is not connected, read `https://finatic.dev/llms-full.txt` (all publi
   `Authorization: Bearer <sessionId>`. Sending `x-api-key` to `/api/v1/accounts` returns 401 `INVALID_TOKEN`.
 - Sessions are device-bound: send the same `User-Agent` on every call that created the session, or you get
   `DEVICE_FINGERPRINT_MISMATCH`.
-- Personal API keys (individual accounts) are read-only and work with the Portfolio MCP, not the session routes. A
-  product that serves other people uses a company key.
+- Personal API keys (individual accounts) open a session with `POST /api/v1/sessions` (no `userId`; the session acts
+  as the key's owner) and reach every account route for the owner's own accounts: accounts, balances, positions,
+  orders, order fills, account fills, transactions. Trading is off until the owner turns on **Allow trading** for the
+  key in the dashboard. A product that serves other people uses a company key.
 - The company API key stays on the backend. Never put it in browser code, `NEXT_PUBLIC_`/Vite env vars, prompts, logs, or agent memory.
 - Store the financial `accountId` from a grant. Never use `companyAccountId` as `{accountId}`; never store provider connection IDs.
 - `onSuccess` from Connect only means the portal user is linked. Durable access is `account.grant.created`.
