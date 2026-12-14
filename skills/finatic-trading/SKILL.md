@@ -167,9 +167,15 @@ contract symbol from a root.
 ## Who can trade
 
 - Company products: a company API key, Connect, and a grant with `canTrade: true` per account.
-- Individuals trading their own accounts: the Portfolio MCP (`https://api.finatic.dev/mcp`) with OAuth. Trading is
-  allowed per account and per app at consent, which sets `canTrade` on that app's grant. Personal API keys are
-  read-only and cannot trade.
+- Individuals trading their own accounts, either way:
+  - A personal API key on a session (`POST /api/v1/sessions`) and the same order routes. The owner turns on
+    **Allow trading** for the key in the dashboard, picks its accounts, and chooses **Confirm each trade** or
+    **Trade directly**. In confirm mode an order answers `202` `ORDER_PENDING_CUSTOMER_APPROVAL` with a
+    `confirmation_url`; do not resend. Retry with the same `Idempotency-Key` after the owner decides: the order
+    result, or `409` `ORDER_APPROVAL_REJECTED` / `ORDER_APPROVAL_EXPIRED` (nothing was sent). An account not on the
+    key's list answers `403` `TRADE_ACCESS_DENIED`.
+  - The Portfolio MCP (`https://api.finatic.dev/mcp`) with OAuth. Trading is allowed per account and per app at
+    consent, which sets `canTrade` on that app's grant.
 
 ## Event Contracts
 
