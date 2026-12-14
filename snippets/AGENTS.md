@@ -2,21 +2,20 @@
 
 This project uses [Finatic](https://finatic.dev) for brokerage connectivity.
 
-- Live docs: use the Finatic Developer MCP at `https://api.finatic.dev/mcp/developer` (read-only, no login):
+- Live docs: use the Finatic Developer MCP at `https://api.finatic.dev/mcp/developer` (docs tools need no login):
   `search_docs`, `get_doc`, `get_api_reference`, `get_webhook_events`, `list_integrations`, `get_integration`,
   `lookup_error`, `get_example`, `get_order_schema`, `get_broker_capabilities`, `get_broker_health`,
   `get_broker_timings`, `get_integration_recipe` (journal, copier, tracker, bot), `validate_order` (check an order body
-  without sending it), `get_response_example`. Without it, read https://finatic.dev/llms-full.txt.
+  without sending it), `get_response_example`, `get_theme_schema`. Without it, read https://finatic.dev/llms-full.txt.
 - Auth: the company API key (`x-api-key`) only creates sessions (`POST /api/v1/sessions`); account routes take the
   session as `x-session-id` (or `Authorization: Bearer <sessionId>`) with the same `User-Agent`. Personal API keys are
   read-only and work with the Portfolio MCP. See https://finatic.dev/docs/quick-start/authentication.
-- Signed in at `https://api.finatic.dev/mcp/developer/admin` (company owner or admin), the same MCP also reads this
-  company's setup, read-only: `get_my_company`, `get_usage_and_rate_limits`, `list_api_keys` (masked),
+- After the user signs in on the same URL (company owner or admin), the same MCP also reads this company's setup: `get_my_company`, `get_usage_and_rate_limits`, `list_api_keys` (masked),
   `list_webhook_endpoints`, `get_webhook_deliveries`, `get_theme`, `get_portal_config`, `list_my_integrations`,
   `get_sandbox_status`. Use them to check setup before asking the user. If the user opted in to changes, write tools
   (`create_api_key`, `rotate_api_key`, `revoke_api_key`, `create/update/delete_webhook_endpoint`,
   `rotate_webhook_secret`, `send_test_webhook`, `update_theme`, `update_portal_config`) only propose: the user approves
-  each one in the browser with 2FA; new keys and secrets are shown to the user once, never to you. Then
+  each one in the browser (fresh 2FA code if they use 2FA); new keys and secrets are shown to the user once, never to you. Then
   `get_action_status`.
 - Skills: https://github.com/FinaticORG/finatic-skills (`finatic-integrate`, `finatic-webhooks`,
   `finatic-connect-theming`, `finatic-trading`).
@@ -28,6 +27,7 @@ This project uses [Finatic](https://finatic.dev) for brokerage connectivity.
 - Never use `companyAccountId` as `{accountId}`. Never store provider connection IDs.
 - Webhooks: verify `X-Finatic-Signature` (HMAC-SHA256 of the raw body) before parsing, dedupe on `eventId`, return 2xx
   fast, and order per resource by `data.resourceMetadata` (`sequence`/`version`, else `updatedAt`/`eventTime`).
-- Trading: require `canTrade: true`, fetch the account order schema, send an idempotency key, and never retry a write
+- Trading: build order bodies from `get_order_schema` (or `https://finatic.dev/order-schemas.json`), never by guessing;
+  require `canTrade: true`, check the account order schema, send an idempotency key, and never retry a write
   with a new key.
 - Sandbox (`fntc_sandbox_`) is synthetic data; broker paper accounts use `live`. Do not mix their account IDs.
