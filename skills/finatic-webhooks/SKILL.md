@@ -143,6 +143,9 @@ function isNewer(incoming: Meta, applied?: Meta): boolean {
   state event; when their timestamps are equal, apply `order.created` first and treat the state event as newer.
 - Execution prices and quantities come from `order.fill.created` (`data.new.fillId`, `orderId`, `quantity`, `price`,
   `executedAt`, optional `commission` and `venue`). Fills and state events can arrive in either order.
+- In `order.fill.created`, `data.new.fillId` is the broker execution id and `data.new.orderId` the broker order id. REST
+  rows use Finatic ids for `fillId`/`orderId`. To match a webhook fill with a REST fill, key on
+  `(accountId, executionId ?? tradeId)`; match orders on the REST order's `brokerOrderId`.
 - `side` can be `UNKNOWN` — direction not proven. Never treat it as `BUY` or `SELL`; for order mirroring, hold or skip
   until a later event or read carries a proven side.
 
@@ -157,7 +160,11 @@ orders once.
 ## Testing
 
 - Use a `sandbox` subscription while integrating. In sandbox, events fire only for your own actions: connecting an
-  account in the portal and placing, modifying, or cancelling orders through the API.
+  account in the portal; placing, modifying, or cancelling orders through the API (a market order fills at once and
+  sends `order.filled` and `order.fill.created`); **Simulate expired access (sandbox)** in Connect
+  (`connection.reauth.required`); removing access (`account.grant.revoked`). `FNTC.*` scenario orders send nothing.
+- Full sandbox test: see `finatic-integrate` Step 6 (open Connect from your app, complete it, verify webhooks, scenario
+  orders, simulate expiry, reconnect, revoke).
 - Use dashboard test sends to validate routing and signatures.
 - Prove that a parsed-and-re-serialized body fails verification and that a duplicate `eventId` causes no second effect.
 

@@ -6,7 +6,7 @@ This project uses [Finatic](https://finatic.dev) for brokerage connectivity.
   `search_docs`, `get_doc`, `get_api_reference`, `get_webhook_events`, `list_integrations`, `get_integration`,
   `lookup_error`, `get_example`, `get_order_schema`, `get_broker_capabilities`, `get_broker_health`,
   `get_broker_timings`, `get_integration_recipe` (journal, copier, tracker, bot), `validate_order` (check an order body
-  without sending it), `get_response_example`, `get_theme_schema`. Without it, read https://finatic.dev/llms-full.txt.
+  against the published contract without sending it; not a guarantee the broker accepts it), `get_response_example`, `get_theme_schema`. Without it, read https://finatic.dev/llms-full.txt.
 - Auth: the company API key (`x-api-key`) only creates sessions (`POST /api/v1/sessions`); account routes take the
   session as `x-session-id` (or `Authorization: Bearer <sessionId>`) with the same `User-Agent`. Personal API keys are
   read-only and work with the Portfolio MCP. See https://finatic.dev/docs/quick-start/authentication.
