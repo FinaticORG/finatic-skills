@@ -45,7 +45,7 @@ they approve in the browser. Public tools:
 | `get_broker_health(broker?)` | Current observed health, as shown on the integration pages |
 | `get_broker_timings(broker?)` | Sync cadence and observed broker API latency |
 | `get_integration_recipe(use_case)` | End-to-end guidance for a trade journal, copier, portfolio tracker, or trading bot |
-| `validate_order(broker, order)` | Checks an order body against the broker's published schema without sending it |
+| `validate_order(broker, order)` | Checks an order body against the broker's published schema without sending it; does not guarantee the broker accepts it |
 | `get_response_example(endpoint, broker?)` | A schema-valid 200 response for accounts, balances, positions, orders, fills, transactions, or placing an order |
 | `get_theme_schema(group?)` | Connect theme tokens, formats, defaults, and example themes |
 
