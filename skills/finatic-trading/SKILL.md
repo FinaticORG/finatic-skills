@@ -1,6 +1,6 @@
 ---
 name: finatic-trading
-description: Place, modify, cancel, and track brokerage orders through Finatic. Use when writing order code with the Finatic SDKs or REST API — checking canTrade on the grant, fetching the account order schema, sending idempotent order commands, handling executionStrategy (cancel-replace, native modify, async MetaTrader commands), Event Contract eligibility, and reconciling orders after timeouts.
+description: Place, modify, cancel, and track brokerage orders through Finatic. Use when writing order code with the Finatic SDKs or REST API — looking up a broker's exact order body (order types, required fields, timeInForce, example bodies) from its public order schema, checking canTrade on the grant, fetching the account order schema, sending idempotent order commands, handling executionStrategy (cancel-replace, native modify, async MetaTrader commands), Event Contract eligibility, and reconciling orders after timeouts.
 license: Apache-2.0
 metadata:
   author: Finatic
@@ -19,7 +19,10 @@ Broker support changes. Before writing order code, check with the Finatic Develo
 - `get_doc("/docs/quick-start/trading")` — current trading guide
 - `get_api_reference(<operation or tag>)` — HTTP request/response schema for the order routes under
   `/api/v1/accounts/{accountId}/orders`
-- `get_order_schema("<broker id>", "<asset class>")` — order types, caveats, modify behavior, and required and optional order fields for that broker
+- `get_order_schema("<broker id>", action="place", asset_type="<asset type>")` — the broker's exact order body: order
+  types per asset type, required fields, accepted `timeInForce` values, multi-leg support, modify and cancel behavior,
+  example request bodies checked against Finatic's order code, and the full JSON Schema. `action` is `place`, `modify`
+  or `cancel`; `asset_type` is `equity`, `equity_option`, `crypto`, `future`, `forex`, `cfd` or `event_contract`
 - `validate_order("<broker id>", <order>)` — checks an order body against that schema without sending it, and catches
   read-model fields copied by mistake (`accountId`, `quantity`, `side`)
 - `get_integration_recipe("copier")` / `get_integration_recipe("trading_bot")` — the end-to-end plan
@@ -27,22 +30,64 @@ Broker support changes. Before writing order code, check with the Finatic Develo
 - `get_broker_health("<broker id>")` — current observed health before you debug a failing order
 - `get_example("place order")`, `lookup_error("<code>")`
 
-Without the MCP, read `https://finatic.dev/llms-full.txt`.
+Without the MCP, the same order schemas are public with no sign-in or API key:
+
+- `GET https://api.finatic.dev/api/v1/integrations/{broker}/order-schema?action=place&assetType=equity_option`
+- `https://finatic.dev/order-schemas.json` (every broker that trades through Finatic, in one file)
+- the **Trading** section of `https://finatic.dev/integrations/{broker}`
+
+Never guess an order body: copy the fields and enum values from the order schema. For the docs, read
+`https://finatic.dev/llms-full.txt`.
+
+## Order body rules
+
+- Lowercase values: `"action": "buy"`, `"orderType": "limit"`, `"timeInForce": "day"`. Options use
+  `"assetType": "equity_option"` (not `option` or `OPTION`).
+- Size is `orderQty` (or `notional` where the schema allows it). The limit price is `price`; the stop trigger is
+  `stopPrice`. There is no `limitPrice` in an order body.
+- Order reads and webhooks use a different read model (uppercase `BUY`/`LIMIT`, `quantity`, `limitPrice`). Do not copy
+  read-model fields into an order.
+- The public schema is broker-wide. A connected account can be narrower (trading enabled, options level, region), so
+  check the account's own schema before placing.
+
+Example, a single-leg Robinhood option (from `get_order_schema("robinhood", asset_type="equity_option")`), sent to
+`POST /api/v1/accounts/{accountId}/orders` with an `Idempotency-Key` header:
+
+```json
+{
+  "broker": "robinhood",
+  "order": {
+    "assetType": "equity_option",
+    "action": "buy",
+    "orderType": "limit",
+    "timeInForce": "day",
+    "symbol": "AAPL",
+    "expirationDate": "2027-01-15",
+    "strikePrice": 230,
+    "optionType": "call",
+    "positionEffect": "open",
+    "orderQty": 1,
+    "price": 2.15
+  }
+}
+```
 
 ## Requirements for every command
 
 - An active account grant with `canTrade: true`. Read access does not authorize trading; if `canTrade` is false, send
   the user back through Connect to grant trading for that account.
 - A valid financial `accountId`.
-- Broker-specific fields from the account's order schema.
+- The fields the broker's order schema requires (public schema first, account schema for account limits).
 - An idempotency key per distinct command.
 
 ## Workflow
 
 1. Confirm the grant has `canTrade: true`.
-2. Fetch the schema: `finatic.v1.getAccountOrderSchema({ accountId, action: 'place' })`
-   (`GET /api/v1/accounts/{accountId}/order-schemas?action=place`). Actions: `place`, `modify`, `cancel`.
-   Use `supportedOrderTypesByAssetClass` and the field requirements instead of hard-coding a broker matrix.
+2. Build the body from the broker's order schema (`get_order_schema` or the public route above). Before placing,
+   fetch the account's schema: `finatic.v1.getAccountOrderSchema({ accountId, action: 'place' })`
+   (`GET /api/v1/accounts/{accountId}/order-schemas?action=place`); it can be narrower than the broker-wide one.
+   Actions: `place`, `modify`, `cancel`. Use `supportedOrderTypesByAssetClass` and the field requirements instead of
+   hard-coding a broker matrix.
 3. Submit `{ order: { ... } }` with an idempotency key. `accountId` goes in the URL path only; never put it in
    `order` (schemas reject it). The `accountId` inside `order` in responses is the read model.
 4. Check `accepted` and the embedded order snapshot.
@@ -96,11 +141,14 @@ Send only changed fields and a **new** idempotency key for each distinct command
 
 ```ts
 await finatic.v1.modifyAccountOrder({
-  accountId, orderId, idempotencyKey: 'partner-order-123-modify-1',
+  accountId, orderId, idempotencyKey: 'partner-order-124',
   body: { order: { orderQty: 2, price: 185.25 } },
 });
 await finatic.v1.cancelAccountOrder({ accountId, orderId, idempotencyKey: 'partner-order-123-cancel-1' });
 ```
+
+The modify schema (`get_order_schema(broker, action="modify")`) lists which fields each broker can change; some brokers
+also need `orderType`.
 
 Python: `modify_account_order(account_id, order_id, {...}, idempotency_key=...)`,
 `cancel_account_order(account_id, order_id, idempotency_key=...)`.
@@ -108,8 +156,8 @@ Python: `modify_account_order(account_id, order_id, {...}, idempotency_key=...)`
 ## Instruments
 
 When a read returns `instrument.finaticInstrumentId`, send that opaque value as `finaticInstrumentId` in the order.
-Never derive IDs from a product root or contract code, and never substitute another contract month. Some brokers need
-broker-native fields (for example `instrumentId` and `amount`/`units`); the place schema tells you which.
+Never derive IDs from a product root or contract code, and never substitute another contract month. Send `symbol` as
+the broker lists it; Finatic resolves the broker's own instrument id (eToro included).
 
 `finaticInstrumentId` is optional. For a futures contract no read has returned yet, send `assetType: "future"` and the
 contract symbol exactly as that broker lists it (formats differ per broker); Finatic resolves the broker's instrument id
