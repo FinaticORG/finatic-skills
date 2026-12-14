@@ -10,7 +10,7 @@ This project uses [Finatic](https://finatic.dev) for brokerage connectivity.
 - Auth: the company API key (`x-api-key`) only creates sessions (`POST /api/v1/sessions`); account routes take the
   session as `x-session-id` (or `Authorization: Bearer <sessionId>`) with the same `User-Agent`. A personal API key
   (individual account) also opens a session (`POST /api/v1/sessions`, acts as its owner) with full access to the
-  owner's own accounts, including account fills; it trades only the accounts its owner allowed for that key. See
+  owner's own accounts, including account fills; it trades only the accounts its owner allowed for that key (available after the next API release). See
   https://finatic.dev/docs/quick-start/authentication.
 - After the user signs in on the same URL (company owner or admin), the same MCP also reads this company's setup: `get_my_company`, `get_usage_and_rate_limits`, `list_api_keys` (masked),
   `list_webhook_endpoints`, `get_webhook_deliveries`, `get_theme`, `get_portal_config`, `list_my_integrations`,

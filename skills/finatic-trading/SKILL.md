@@ -169,7 +169,8 @@ contract symbol from a root.
 
 - Company products: a company API key, Connect, and a grant with `canTrade: true` per account.
 - Individuals trading their own accounts, either way:
-  - A personal API key on a session (`POST /api/v1/sessions`) and the same order routes. The owner turns on
+  - A personal API key on a session (`POST /api/v1/sessions`) and the same order routes (available after the next
+    API release). The owner turns on
     **Allow trading** for the key in the dashboard, picks its accounts, and chooses **Confirm each trade** or
     **Trade directly**. In confirm mode an order answers `202` `ORDER_PENDING_CUSTOMER_APPROVAL` with a
     `confirmation_url`; do not resend. Retry with the same `Idempotency-Key` after the owner decides: the order
