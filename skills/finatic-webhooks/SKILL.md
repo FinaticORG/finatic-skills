@@ -149,8 +149,10 @@ function isNewer(incoming: Meta, applied?: Meta): boolean {
 ## Delivery timing
 
 Stream-enabled brokers send order events as the broker reports them. Other brokers are polled in the background
-(about every 5 minutes, never longer than 15). Consume webhooks rather than polling yourself; after your endpoint was
-down, re-read the affected accounts or orders once.
+(about every 5 minutes, never longer than 15). Which brokers and resources are streamed changes over time: read it from
+`get_broker_timings(broker)` (Developer MCP) or `syncMode` per resource on `GET /api/v1/integrations`; never hard-code
+a list. Consume webhooks rather than polling yourself; after your endpoint was down, re-read the affected accounts or
+orders once.
 
 ## Testing
 
