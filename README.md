@@ -42,6 +42,10 @@ the browser. Public tools:
 | `get_broker_capabilities(broker)` | Read and trade support, streamed or polled sync per resource, webhooks |
 | `get_broker_health(broker?)` | Current observed health, as shown on the integration pages |
 | `get_broker_timings(broker?)` | Sync cadence and observed broker API latency |
+| `get_integration_recipe(use_case)` | End-to-end guidance for a trade journal, copier, portfolio tracker, or trading bot |
+| `validate_order(broker, order)` | Checks an order body against the broker's published schema without sending it |
+| `get_response_example(endpoint, broker?)` | A schema-valid 200 response for accounts, balances, positions, orders, fills, transactions, or placing an order |
+| `get_theme_schema(group?)` | Connect theme tokens, formats, defaults, and example themes |
 
 The main docs pages are also available as MCP resources, and the main guides as MCP prompts.
 
