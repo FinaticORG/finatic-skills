@@ -4,7 +4,7 @@ description: Build a Finatic webhook receiver. Use when handling Finatic events 
 license: Apache-2.0
 metadata:
   author: Finatic
-  version: "1.3"
+  version: "1.4"
 ---
 
 # Finatic webhooks
