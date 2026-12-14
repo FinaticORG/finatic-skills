@@ -1,6 +1,6 @@
 ---
 name: finatic-integrate
-description: End-to-end Finatic brokerage integration. Use when adding Finatic to an app — getting a sandbox API key, installing the Client/Node/Python SDK, minting one-time tokens, embedding Finatic Connect, storing granted accountIds, waiting for sync readiness, handling signed webhooks (signature verification, retries, out-of-order events), testing in sandbox, and going live.
+description: End-to-end Finatic brokerage integration. Use when adding Finatic to an app — getting a sandbox API key, installing the Client/Node/Python SDK, minting one-time tokens, embedding Finatic Connect, storing granted accountIds, waiting for sync readiness, handling signed webhooks (signature verification, retries, out-of-order events) and realtime (beta) live updates in the app, testing in sandbox, and going live.
 license: Apache-2.0
 metadata:
   author: Finatic
@@ -168,6 +168,11 @@ Your endpoint must:
 5. Route by `companyAccountId`, `accountId`, and `grantId`. Keep `live` and `test` deliveries separate.
 
 The `finatic-webhooks` skill has full handler code in Node and Python.
+
+If the app itself must show live updates (an order filling, a balance changing), add realtime (beta; rolling out, may not be enabled on every environment yet) next to webhooks: in the
+browser or React Native, `finatic.realtime().subscribe({ events, accounts }, handler)` delivers the same events for the
+signed-in user's granted accounts over a WebSocket, with automatic reconnect and resume. Dedupe on `eventId`. Webhooks
+stay the source for your backend. See the realtime section of `finatic-webhooks` and `get_doc("/docs/realtime")`.
 
 ## Step 6 — Test in sandbox
 

@@ -14,7 +14,7 @@ OpenAI Codex, GitHub Copilot, Cursor, and other agents that support the format.
 | Skill | Use it for |
 |---|---|
 | [`finatic-integrate`](skills/finatic-integrate/SKILL.md) | End to end: API key → SDK → embed Connect → webhooks → sandbox → go live |
-| [`finatic-webhooks`](skills/finatic-webhooks/SKILL.md) | Signature verification, idempotency, retries, out-of-order events |
+| [`finatic-webhooks`](skills/finatic-webhooks/SKILL.md) | Signature verification, idempotency, retries, out-of-order events, and realtime (beta) WebSocket updates for apps |
 | [`finatic-connect-theming`](skills/finatic-connect-theming/SKILL.md) | Connect appearance, embedding, host events, brand and catalog settings |
 | [`finatic-trading`](skills/finatic-trading/SKILL.md) | Order schemas, idempotent place/modify/cancel, execution strategies |
 
