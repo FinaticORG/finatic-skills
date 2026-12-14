@@ -5,7 +5,11 @@ This project uses [Finatic](https://finatic.dev) for brokerage connectivity.
 - Live docs: use the Finatic Developer MCP at `https://api.finatic.dev/mcp/developer` (docs tools need no login):
   `search_docs`, `get_doc`, `get_api_reference`, `get_webhook_events`, `list_integrations`, `get_integration`,
   `lookup_error`, `get_example`, `get_order_schema`, `get_broker_capabilities`, `get_broker_health`,
-  `get_broker_timings`. Without it, read https://finatic.dev/llms-full.txt.
+  `get_broker_timings`, `get_integration_recipe` (journal, copier, tracker, bot), `validate_order` (check an order body
+  without sending it), `get_response_example`, `get_theme_schema`. Without it, read https://finatic.dev/llms-full.txt.
+- Auth: the company API key (`x-api-key`) only creates sessions (`POST /api/v1/sessions`); account routes take the
+  session as `x-session-id` (or `Authorization: Bearer <sessionId>`) with the same `User-Agent`. Personal API keys are
+  read-only and work with the Portfolio MCP. See https://finatic.dev/docs/quick-start/authentication.
 - After the user signs in on the same URL (company owner or admin), the same MCP also reads this company's setup: `get_my_company`, `get_usage_and_rate_limits`, `list_api_keys` (masked),
   `list_webhook_endpoints`, `get_webhook_deliveries`, `get_theme`, `get_portal_config`, `list_my_integrations`,
   `get_sandbox_status`. Use them to check setup before asking the user. If the user opted in to changes, write tools
