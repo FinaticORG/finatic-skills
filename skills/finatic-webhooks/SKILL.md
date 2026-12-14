@@ -174,10 +174,12 @@ the short version.
   that user granted to the company, and only the data clusters of each grant. Other users' events and company-level
   events never arrive. Do not use realtime to feed a backend that needs every user's events.
 - **Client SDK, no API key in the app.** The server starts the session as before. The app calls
-  `finatic.realtime().subscribe({ events, accounts }, handler)`, which returns a handle with `unsubscribe()`. The SDK gets
-  the one-time ticket, connects, reconnects with backoff, resumes from the last `sequence`, and refreshes tickets. Omit
-  `events` or `accounts` for all. There is also a React hook (confirm the current name with `get_doc("/docs/realtime")`).
-  Works in browsers and React Native. A backgrounded mobile app should use push, not a socket.
+  `finatic.realtime().subscribe({ events, accounts }, handler)`, which returns `{ id, unsubscribe() }`. The handler gets
+  `{ sequence, subscriptionId, event }`, where `event` is the webhook body. The SDK gets the one-time ticket, connects,
+  reconnects with backoff, resumes from the last `sequence`, and dedupes per subscription on `eventId`. Omit `events` or
+  `accounts` for all. Listen with `onStatusChange`, `onError`, and `onResumeGap` (reload via REST). On Node pass
+  `finatic.realtime({ WebSocket })` from `ws`. React: `useFinaticRealtime(finatic, { events, accounts, onResumeGap },
+  handler)` from `@finatic/client/react`, which returns `{ status }`. Works in browsers and React Native. A backgrounded mobile app should use push, not a socket.
 - **Without the SDK:** `POST /api/v1/realtime/ticket` with the session headers (single use, 30 seconds), then connect to
   `wss://realtime.finatic.dev/v1/stream?ticket=...`. Never put the session id in a URL. Send JSON control messages
   (`subscribe`, `unsubscribe`, `ping`, `resume`; 4 KB, 10 per second, up to 20 subscriptions). Server messages are
