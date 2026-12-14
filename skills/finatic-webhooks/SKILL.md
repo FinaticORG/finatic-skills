@@ -1,10 +1,10 @@
 ---
 name: finatic-webhooks
-description: Build a Finatic webhook receiver. Use when handling Finatic events (account.grant.*, account.sync.*, account balance/position/transaction updates, order.* and order.fill.created, connection.reauth.required) — verifying the HMAC-SHA256 signature on the raw body, deduplicating by eventId, acknowledging fast, surviving retries, and applying out-of-order events safely.
+description: Build a Finatic webhook receiver. Use when handling Finatic events (account.grant.*, account.sync.*, account balance/position/transaction updates, order.* and order.fill.created, connection.reauth.required) — verifying the HMAC-SHA256 signature on the raw body, deduplicating by eventId, acknowledging fast, surviving retries, and applying out-of-order events safely. Also covers realtime (beta) WebSocket updates (the same events delivered to a browser or mobile app): when to use realtime instead of or next to webhooks, `finatic.realtime().subscribe`, resume, and close codes.
 license: Apache-2.0
 metadata:
   author: Finatic
-  version: "1.2"
+  version: "1.4"
 ---
 
 # Finatic webhooks
@@ -18,6 +18,7 @@ Before coding, fetch the current contract from the Finatic Developer MCP (`https
 
 - `get_webhook_events()` — event catalog, payload JSON schema, headers, signing and retry rules
 - `get_doc("/docs/webhooks")` — the full webhooks guide
+- `get_doc("/docs/realtime")`, `get_doc("/docs/realtime-reference")` and `get_doc("/docs/webhooks-vs-realtime")` — live updates in an app (realtime is beta)
 - `get_example("verify signature")` — current Node and Python snippets
 
 If the company tools are available on this connection (the user signed in as a company owner or admin), debug with
@@ -142,6 +143,9 @@ function isNewer(incoming: Meta, applied?: Meta): boolean {
   state event; when their timestamps are equal, apply `order.created` first and treat the state event as newer.
 - Execution prices and quantities come from `order.fill.created` (`data.new.fillId`, `orderId`, `quantity`, `price`,
   `executedAt`, optional `commission` and `venue`). Fills and state events can arrive in either order.
+- In `order.fill.created`, `data.new.fillId` is the broker execution id and `data.new.orderId` the broker order id. REST
+  rows use Finatic ids for `fillId`/`orderId`. To match a webhook fill with a REST fill, key on
+  `(accountId, executionId ?? tradeId)`; match orders on the REST order's `brokerOrderId`.
 - `side` can be `UNKNOWN` — direction not proven. Never treat it as `BUY` or `SELL`; for order mirroring, hold or skip
   until a later event or read carries a proven side.
 
@@ -156,8 +160,50 @@ orders once.
 ## Testing
 
 - Use a `sandbox` subscription while integrating. In sandbox, events fire only for your own actions: connecting an
-  account in the portal and placing, modifying, or cancelling orders through the API.
+  account in the portal; placing, modifying, or cancelling orders through the API (a market order fills at once and
+  sends `order.filled` and `order.fill.created`); **Simulate expired access (sandbox)** in Connect
+  (`connection.reauth.required`); removing access (`account.grant.revoked`). `FNTC.*` scenario orders send nothing.
+- Full sandbox test: see `finatic-integrate` Step 6 (open Connect from your app, complete it, verify webhooks, scenario
+  orders, simulate expiry, reconnect, revoke).
 - Use dashboard test sends to validate routing and signatures.
 - Prove that a parsed-and-re-serialized body fails verification and that a duplicate `eventId` causes no second effect.
 
-Docs: https://finatic.dev/docs/webhooks
+## Live updates in an app (realtime, beta)
+
+> **Beta.** Realtime is in beta: it is rolling out and may not be enabled on every environment yet.
+
+Webhooks are the server-to-server channel. When the user is looking at a screen that should update as an order fills or
+a position changes, use realtime: the same events over one WebSocket, straight to a browser or React Native app, with no
+server of yours in the loop. Read `/docs/realtime` and `/docs/realtime-reference` with `get_doc` before coding; this is
+the short version.
+
+- **Common pattern.** Load state over REST, subscribe, and on `resume_gap` reload over REST. REST is also the backfill
+  and the recovery path.
+- **Use both when the app needs both.** Webhooks keep your database correct whether or not a user is online. Realtime
+  keeps the visible screen current. Never treat a socket as your only record of an event.
+- **Same events.** Same catalog, bodies, `eventId` values and order as webhooks. Dedupe on `eventId` across both channels
+  and across reconnects (delivery is at-least-once). Each realtime frame adds a `sequence`, which exists only for resume.
+- **Narrower scope.** A connection gets events for one end user (the session's user), in one environment, for accounts
+  that user granted to the company, and only the data clusters of each grant. Other users' events and company-level
+  events never arrive. Do not use realtime to feed a backend that needs every user's events.
+- **Client SDK, no API key in the app.** The server starts the session as before. The app calls
+  `finatic.realtime().subscribe({ events, accounts }, handler)`, which returns `{ id, unsubscribe() }`. The handler gets
+  `{ sequence, subscriptionId, event }`, where `event` is the webhook body. The SDK gets the one-time ticket, connects,
+  reconnects with backoff, resumes from the last `sequence`, and dedupes per subscription on `eventId`. Omit `events` or
+  `accounts` for all. Listen with `onStatusChange`, `onError`, and `onResumeGap` (reload via REST). On Node pass
+  `finatic.realtime({ WebSocket })` from `ws`. React: `useFinaticRealtime(finatic, { events, accounts, onResumeGap },
+  handler)` from `@finatic/client/react`, which returns `{ status }`. Works in browsers and React Native. A backgrounded mobile app should use push, not a socket.
+- **Without the SDK:** `POST /api/v1/realtime/ticket` with the session headers (single use, 30 seconds), then connect to
+  `wss://realtime.finatic.dev/v1/stream?ticket=...`. Never put the session id in a URL. Send JSON control messages
+  (`subscribe`, `unsubscribe`, `ping`, `resume`; 4 KB, 10 per second, up to 20 subscriptions). Server messages are
+  `ready`, `ack`, `event`, `pong`, `error`, `resume_gap`, `resumed`.
+- **Resume.** After a drop, get a new ticket, `subscribe`, then send `resume` once with the last processed `sequence`.
+  Events are buffered for 24 hours. On `resume_gap`, reload state through the REST API.
+- **Close codes.** `1001`, `1011`, `4503`: new ticket, backoff, resume. `4401`: new ticket. `4410`: session expired or
+  24-hour connection age; new ticket (needs a valid session), resume. `4429`: company connection limit for this
+  environment; back off. `4403`: no granted account left; send the user through Connect again. `4400`: malformed message;
+  fix the client, do not loop.
+- **Limits.** Free plan: 5 concurrent connections per company per environment (live and sandbox counted separately).
+  Enterprise limits are set per company by contract; do not assume a number.
+
+Docs: https://finatic.dev/docs/webhooks and https://finatic.dev/docs/realtime

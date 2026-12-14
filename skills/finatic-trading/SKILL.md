@@ -4,7 +4,7 @@ description: Place, modify, cancel, and track brokerage orders through Finatic. 
 license: Apache-2.0
 metadata:
   author: Finatic
-  version: "1.1"
+  version: "1.2"
 ---
 
 # Trading with Finatic
@@ -24,7 +24,8 @@ Broker support changes. Before writing order code, check with the Finatic Develo
   example request bodies checked against Finatic's order code, and the full JSON Schema. `action` is `place`, `modify`
   or `cancel`; `asset_type` is `equity`, `equity_option`, `crypto`, `future`, `forex`, `cfd` or `event_contract`
 - `validate_order("<broker id>", <order>)` — checks an order body against that schema without sending it, and catches
-  read-model fields copied by mistake (`accountId`, `quantity`, `side`)
+  read-model fields copied by mistake (`accountId`, `quantity`, `side`). It checks the published contract only: a
+  passing body can still be rejected by the broker (buying power, market hours, account restrictions)
 - `get_integration_recipe("copier")` / `get_integration_recipe("trading_bot")` — the end-to-end plan
 - `get_broker_capabilities("<broker id>")` — whether the broker supports trading, and place/modify/cancel support
 - `get_broker_health("<broker id>")` — current observed health before you debug a failing order
@@ -167,9 +168,16 @@ contract symbol from a root.
 ## Who can trade
 
 - Company products: a company API key, Connect, and a grant with `canTrade: true` per account.
-- Individuals trading their own accounts: the Portfolio MCP (`https://api.finatic.dev/mcp`) with OAuth. Trading is
-  allowed per account and per app at consent, which sets `canTrade` on that app's grant. Personal API keys are
-  read-only and cannot trade.
+- Individuals trading their own accounts, either way:
+  - A personal API key on a session (`POST /api/v1/sessions`) and the same order routes (available after the next
+    API release). The owner turns on
+    **Allow trading** for the key in the dashboard, picks its accounts, and chooses **Confirm each trade** or
+    **Trade directly**. In confirm mode an order answers `202` `ORDER_PENDING_CUSTOMER_APPROVAL` with a
+    `confirmation_url`; do not resend. Retry with the same `Idempotency-Key` after the owner decides: the order
+    result, or `409` `ORDER_APPROVAL_REJECTED` / `ORDER_APPROVAL_EXPIRED` (nothing was sent). An account not on the
+    key's list answers `403` `TRADE_ACCESS_DENIED`.
+  - The Portfolio MCP (`https://api.finatic.dev/mcp`) with OAuth. Trading is allowed per account and per app at
+    consent, which sets `canTrade` on that app's grant.
 
 ## Event Contracts
 
@@ -186,8 +194,10 @@ block. Do not infer support from a provider-wide trading flag or catalog visibil
 - Show users the operation, a stable error code, and a trace reference. Never show raw broker bodies, tokens,
   credentials, or account identifiers.
 - Log `traceId` (same as the `X-Request-Id` header) with your own order ID and idempotency key, and quote it to support.
-- In sandbox, trading is simulated and fires `order.created`, `order.updated`, and `order.cancelled` webhooks.
-  Broker paper accounts run under `live`. Test failure paths with the symbols `FNTC.PARTIAL`, `FNTC.REJECT`,
-  `FNTC.REAUTH` and `FNTC.DELAYED` (deterministic outcomes, not stored, no webhooks).
+- In sandbox, trading is simulated and fires `order.created`, `order.updated`, and `order.cancelled` webhooks. A
+  market order is stored and fills in full at once (100.00), with `order.filled`, `order.fill.created` and a fill on
+  `/fills`; limit and stop orders stay open. Broker paper accounts run under `live`. Test failure paths with the
+  symbols `FNTC.PARTIAL`, `FNTC.REJECT`, `FNTC.REAUTH` and `FNTC.DELAYED` (response only: no stored order or fill, no
+  webhooks).
 
 Docs: https://finatic.dev/docs/quick-start/trading

@@ -14,7 +14,7 @@ OpenAI Codex, GitHub Copilot, Cursor, and other agents that support the format.
 | Skill | Use it for |
 |---|---|
 | [`finatic-integrate`](skills/finatic-integrate/SKILL.md) | End to end: API key → SDK → embed Connect → webhooks → sandbox → go live |
-| [`finatic-webhooks`](skills/finatic-webhooks/SKILL.md) | Signature verification, idempotency, retries, out-of-order events |
+| [`finatic-webhooks`](skills/finatic-webhooks/SKILL.md) | Signature verification, idempotency, retries, out-of-order events, and realtime (beta) WebSocket updates for apps |
 | [`finatic-connect-theming`](skills/finatic-connect-theming/SKILL.md) | Connect appearance, embedding, host events, brand and catalog settings |
 | [`finatic-trading`](skills/finatic-trading/SKILL.md) | Order schemas, idempotent place/modify/cancel, execution strategies |
 
@@ -45,7 +45,7 @@ they approve in the browser. Public tools:
 | `get_broker_health(broker?)` | Current observed health, as shown on the integration pages |
 | `get_broker_timings(broker?)` | Sync cadence and observed broker API latency |
 | `get_integration_recipe(use_case)` | End-to-end guidance for a trade journal, copier, portfolio tracker, or trading bot |
-| `validate_order(broker, order)` | Checks an order body against the broker's published schema without sending it |
+| `validate_order(broker, order)` | Checks an order body against the broker's published schema without sending it; does not guarantee the broker accepts it |
 | `get_response_example(endpoint, broker?)` | A schema-valid 200 response for accounts, balances, positions, orders, fills, transactions, or placing an order |
 | `get_theme_schema(group?)` | Connect theme tokens, formats, defaults, and example themes |
 
