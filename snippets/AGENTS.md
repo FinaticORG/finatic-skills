@@ -27,7 +27,7 @@ This project uses [Finatic](https://finatic.dev) for brokerage connectivity.
 - Never use `companyAccountId` as `{accountId}`. Never store provider connection IDs.
 - Webhooks: verify `X-Finatic-Signature` (HMAC-SHA256 of the raw body) before parsing, dedupe on `eventId`, return 2xx
   fast, and order per resource by `data.resourceMetadata` (`sequence`/`version`, else `updatedAt`/`eventTime`).
-- Realtime: for live updates inside a browser or React Native app, use `finatic.realtime().subscribe({ events, accounts }, handler)`
+- Realtime (beta, rolling out): for live updates inside a browser or React Native app, use `finatic.realtime().subscribe({ events, accounts }, handler)`
   (same events as webhooks, scoped to the signed-in user; dedupe on `eventId`). Webhooks stay the backend channel.
 - Trading: build order bodies from `get_order_schema` (or `https://finatic.dev/order-schemas.json`), never by guessing;
   require `canTrade: true`, check the account order schema, send an idempotency key, and never retry a write

@@ -1,6 +1,6 @@
 ---
 name: finatic-webhooks
-description: Build a Finatic webhook receiver. Use when handling Finatic events (account.grant.*, account.sync.*, account balance/position/transaction updates, order.* and order.fill.created, connection.reauth.required) — verifying the HMAC-SHA256 signature on the raw body, deduplicating by eventId, acknowledging fast, surviving retries, and applying out-of-order events safely. Also covers realtime WebSocket updates (the same events delivered to a browser or mobile app): when to use realtime instead of or next to webhooks, `finatic.realtime().subscribe`, resume, and close codes.
+description: Build a Finatic webhook receiver. Use when handling Finatic events (account.grant.*, account.sync.*, account balance/position/transaction updates, order.* and order.fill.created, connection.reauth.required) — verifying the HMAC-SHA256 signature on the raw body, deduplicating by eventId, acknowledging fast, surviving retries, and applying out-of-order events safely. Also covers realtime (beta) WebSocket updates (the same events delivered to a browser or mobile app): when to use realtime instead of or next to webhooks, `finatic.realtime().subscribe`, resume, and close codes.
 license: Apache-2.0
 metadata:
   author: Finatic
@@ -18,7 +18,7 @@ Before coding, fetch the current contract from the Finatic Developer MCP (`https
 
 - `get_webhook_events()` — event catalog, payload JSON schema, headers, signing and retry rules
 - `get_doc("/docs/webhooks")` — the full webhooks guide
-- `get_doc("/docs/realtime")`, `get_doc("/docs/realtime-reference")` and `get_doc("/docs/webhooks-vs-realtime")` — live updates in an app
+- `get_doc("/docs/realtime")`, `get_doc("/docs/realtime-reference")` and `get_doc("/docs/webhooks-vs-realtime")` — live updates in an app (realtime is beta)
 - `get_example("verify signature")` — current Node and Python snippets
 
 If the company tools are available on this connection (the user signed in as a company owner or admin), debug with
@@ -159,13 +159,17 @@ down, re-read the affected accounts or orders once.
 - Use dashboard test sends to validate routing and signatures.
 - Prove that a parsed-and-re-serialized body fails verification and that a duplicate `eventId` causes no second effect.
 
-## Live updates in an app (realtime)
+## Live updates in an app (realtime, beta)
+
+> **Beta.** Realtime is in beta: it is rolling out and may not be enabled on every environment yet.
 
 Webhooks are the server-to-server channel. When the user is looking at a screen that should update as an order fills or
 a position changes, use realtime: the same events over one WebSocket, straight to a browser or React Native app, with no
 server of yours in the loop. Read `/docs/realtime` and `/docs/realtime-reference` with `get_doc` before coding; this is
 the short version.
 
+- **Common pattern.** Load state over REST, subscribe, and on `resume_gap` reload over REST. REST is also the backfill
+  and the recovery path.
 - **Use both when the app needs both.** Webhooks keep your database correct whether or not a user is online. Realtime
   keeps the visible screen current. Never treat a socket as your only record of an event.
 - **Same events.** Same catalog, bodies, `eventId` values and order as webhooks. Dedupe on `eventId` across both channels
