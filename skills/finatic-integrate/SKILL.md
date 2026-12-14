@@ -4,7 +4,7 @@ description: End-to-end Finatic brokerage integration. Use when adding Finatic t
 license: Apache-2.0
 metadata:
   author: Finatic
-  version: "1.2"
+  version: "1.3"
 ---
 
 # Integrate Finatic end to end
@@ -19,7 +19,11 @@ Docs change. Before writing code, check the current contract with the Finatic De
 
 - `search_docs("quick start")`, then `get_doc("/docs/quick-start/quick-start")`
 - `get_example("one-time token")`, `get_example("open portal")`
-- `get_api_reference(<operation or tag>)` for the HTTP contract (for example the session routes)
+- `get_integration_recipe("trade_journal" | "copier" | "portfolio_tracker" | "trading_bot")` for the full plan of
+  that kind of app: credential, endpoints in order, webhooks, sandbox tests, pitfalls
+- `get_api_reference(<operation or tag>)` for the HTTP contract; its `quickReference` lists the accepted credentials
+  and required fields
+- `get_response_example(<endpoint>)` for a schema-valid response body to build parsers and fixtures against
 - `get_webhook_events()` for event types, payload schema, and signing/retry rules
 - `list_integrations()` / `get_integration(id)` for broker auth kind, trading support, and alpha/beta stage
 - `get_broker_capabilities(id)`, `get_broker_timings(id)`, `get_broker_health(id)` for streamed vs polled sync, refresh cadence, and current health
@@ -44,6 +48,13 @@ If the MCP is not connected, read `https://finatic.dev/llms-full.txt` (all publi
 
 ## Rules that never change
 
+- Credentials (`get_doc("/docs/quick-start/authentication")`): the company API key (`x-api-key`) is accepted only by the
+  session routes. Account, grant and webhook-subscription routes take a session: `x-session-id: <sessionId>` or
+  `Authorization: Bearer <sessionId>`. Sending `x-api-key` to `/api/v1/accounts` returns 401 `INVALID_TOKEN`.
+- Sessions are device-bound: send the same `User-Agent` on every call that created the session, or you get
+  `DEVICE_FINGERPRINT_MISMATCH`.
+- Personal API keys (individual accounts) are read-only and work with the Portfolio MCP, not the session routes. A
+  product that serves other people uses a company key.
 - The company API key stays on the backend. Never put it in browser code, `NEXT_PUBLIC_`/Vite env vars, prompts, logs, or agent memory.
 - Store the financial `accountId` from a grant. Never use `companyAccountId` as `{accountId}`; never store provider connection IDs.
 - `onSuccess` from Connect only means the portal user is linked. Durable access is `account.grant.created`.
@@ -121,6 +132,20 @@ Connect appearance options are covered by the `finatic-connect-theming` skill.
 
 Read only through account-scoped methods with a granted `accountId`:
 `listAccounts`, `listBalances`, `listPositions`, `listOrders`, `listTransactions` (Python: `list_accounts`, ...).
+Every row type is published in the OpenAPI document (`FDXV1Account`, `FDXV1Balance`, `FDXBrokerPosition`,
+`FDXBrokerOrder`, `FDXBrokerOrderFill`, `FDXV1Transaction`).
+
+Raw HTTP from a backend:
+
+```bash
+curl -s -X POST https://api.finatic.dev/api/v1/sessions -H "x-api-key: $FINATIC_API_KEY" \
+  -H "User-Agent: my-app/1.0" -H "Content-Type: application/json" -d "{\"user_id\": \"$FINATIC_USER_ID\"}"
+curl -s https://api.finatic.dev/api/v1/accounts -H "x-session-id: $FINATIC_SESSION_ID" -H "User-Agent: my-app/1.0"
+```
+
+For history imports (trade journals), read executions with the account-level fills listing,
+`GET /api/v1/accounts/{accountId}/fills?startDate=...&endDate=...&limit=1000`, and follow `meta.next_page_token`
+as `pageToken`; do not call per-order fills once per order. Paginate every list with `pageToken`.
 Client SDK results are `{ success, error, warning }`; Server SDK results are `{ data, errors, warnings, traceId }`.
 Check the error side before using data. Log `traceId`, never credentials.
 
@@ -153,6 +178,10 @@ stay the source for your backend. See the realtime section of `finatic-webhooks`
 
 - In the sandbox portal any email, OTP, and broker credentials work. Each email maps to one generated user; use different
   emails to simulate different users.
+- Deterministic order outcomes: place an order with symbol `FNTC.PARTIAL` (partial fill), `FNTC.REJECT` (broker
+  rejection, 409 `BROKER_ORDER_REJECTED`), `FNTC.REAUTH` (409 `CONNECTION_REAUTH_REQUIRED`) or `FNTC.DELAYED`
+  (accepted after a delay, not filled). These scenario orders are not stored and fire no webhooks; see
+  `get_doc("/docs/quick-start/sandbox")`.
 - Sandbox webhooks fire only for actions you take: connecting an account (`account.grant.created`, `account.sync.*`) and
   placing, modifying, or cancelling orders (`order.created`, `order.updated`, `order.cancelled`).
 - Use dashboard test sends to check routing and signatures. Confirm a re-serialized body fails verification and a
