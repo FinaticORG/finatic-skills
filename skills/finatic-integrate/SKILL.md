@@ -161,13 +161,13 @@ For history imports (trade journals), follow `get_integration_recipe("trade_jour
   webhook's `data.new.fillId` is the broker execution id and `data.new.orderId` the broker order id
   (REST `brokerOrderId`). Never key on `fillId` across the two; keep the REST row when both exist.
 - **Late fills:** fills have no `updatedAt` and `/fills` has no changed-since cursor, so never watermark on the newest
-  `executedAt`. Apply `order.fill.created`; on `account.orders.updated` with `fillsCreated > 0` read
-  `data.result.resourceUrl` and each order's fills; on a schedule re-read `/fills` from last run minus a window (e.g. 30
+  `executedAt`. Apply `order.fill.created`; on `account.sync.succeeded` with
+  `data.changeCounts.orders.fillsCreated > 0` re-read `/fills`; on a schedule re-read `/fills` from last run minus a window (e.g. 30
   days) and dedupe.
 - **Account states:** `reauth_required` -> Connect; `pending`/`syncing`/`awaiting_agent` or `orders` not yet in
   `availableResources` -> still syncing (empty is not "no trades"); `403 ACCESS_DENIED` on `/fills` -> grant lacks
   order data; `orders` in `unavailableResources` -> broker has no history;
-  `completionEvidence.historyCoverage.status != complete` on `account.orders.updated` -> history incomplete; otherwise an
+  `data.historyCoverage.status != complete` on `account.sync.succeeded` -> history incomplete; otherwise an
   empty page is no fills.
 - **Webhook vs polling:** read `get_broker_capabilities` / `get_broker_timings` per broker; do not hard-code which
   brokers stream (it changes). Broker streams are how fast Finatic gets data; your app gets it by webhook or REST. For a
