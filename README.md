@@ -1,10 +1,9 @@
 # Finatic Skills
 
-[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-finaticorg-finatic-skills-ead26361/badge.svg)](https://www.tensorblock.co/mcp/servers/github-finaticorg-finatic-skills-ead26361)
-
 [![mcptry](https://mcptry.com/badge/dev.finatic/developer)](https://mcptry.com/servers/dev.finatic/developer)
 [![Finatic Developer MCP MCP connector – tool definition quality and endpoint health on Glama](https://glama.ai/mcp/connectors/dev.finatic/developer/badges/score.svg)](https://glama.ai/mcp/connectors/dev.finatic/developer)
 [![Finatic Skills on AI Agents Listing](https://aiagentslisting.com/finatic-skills/badge.svg?claim=467f06f562512c5ce7a26d77b1a085c3)](https://aiagentslisting.com/mcp/finatic-skills)
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-finaticorg-finatic-skills-ead26361/badge.svg)](https://www.tensorblock.co/mcp/servers/github-finaticorg-finatic-skills-ead26361)
 
 [Agent Skills](https://agentskills.io) that help coding agents build with [Finatic](https://finatic.dev), the unified
 brokerage API. Each skill is a folder with a `SKILL.md` in the open Agent Skills format, so it works in Claude Code,
