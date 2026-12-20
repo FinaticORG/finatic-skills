@@ -4,7 +4,7 @@ description: End-to-end Finatic brokerage integration. Use when adding Finatic t
 license: Apache-2.0
 metadata:
   author: Finatic
-  version: "1.4"
+  version: "1.5"
 ---
 
 # Integrate Finatic end to end
@@ -56,7 +56,7 @@ If the MCP is not connected, read `https://finatic.dev/llms-full.txt` (all publi
 - Personal API keys (individual accounts) open a session with `POST /api/v1/sessions` (no `userId`; the session acts
   as the key's owner) and reach every account route for the owner's own accounts: accounts, balances, positions,
   orders, order fills, account fills, transactions. Trading is off until the owner turns on **Allow trading** for the
-  key in the dashboard. Available after the next API release; until then personal keys work through the Portfolio
+  key in the dashboard. Personal keys also work through the Portfolio
   MCP. A product that serves other people uses a company key.
 - The company API key stays on the backend. Never put it in browser code, `NEXT_PUBLIC_`/Vite env vars, prompts, logs, or agent memory.
 - Store the financial `accountId` from a grant. Never use `companyAccountId` as `{accountId}`; never store provider connection IDs.
@@ -152,7 +152,7 @@ For history imports (trade journals), follow `get_integration_recipe("trade_jour
 - **Pick the path first.** Company integration (a product for other people): company API key -> session -> Connect ->
   granted accounts. Personal integration (your own accounts): a personal API key opens a session for its owner
   (`POST /api/v1/sessions`, no `user_id`) and reads the same `/fills`, and the Portfolio MCP gets a fills tool.
-  **Available after the next release**; until then a personal key works only through the Portfolio MCP, where
+  A personal key also works through the Portfolio MCP, where
   `get_orders` gives `filled_qty` / `avg_fill_price` per order. Test the personal path with a personal key: a company
   sandbox pass does not prove it.
 - **Backfill:** `GET /api/v1/accounts/{accountId}/fills?limit=1000`, newest first; follow `meta.next_page_token` as
@@ -185,10 +185,14 @@ integrating), event types, and a signing secret. Store the secret server-side (f
 
 Your endpoint must:
 
-1. **Verify the signature on the raw body** before parsing: `X-Finatic-Signature` (also `Finatic-Signature`) is
-   `sha256=<hex>` = HMAC-SHA256 of the exact bytes received, keyed by the subscription secret. Compare in constant time.
-   Reject missing, malformed, or mismatched signatures.
-2. **Deduplicate** on `eventId` before applying side effects. Retries and replays reuse the same `eventId`.
+1. **Verify the signature on the raw body** before parsing, in constant time. Primary check (V2):
+   `Finatic-Signature-Timestamp` is the send time `t`; reject it if more than 5 minutes from your clock; accept if
+   `hex(HMAC-SHA256(secret, t + "." + rawBody))` equals any `v2=` entry in `Finatic-Signature-V2` (one entry per active
+   secret, so a rotation overlap still verifies). Fallback when V2 headers are absent: `Finatic-Signature` is
+   `sha256=<hex>` = HMAC-SHA256 of the exact bytes received, and during a rotation `Finatic-Signature-Previous` is the
+   same with the old secret. Reject missing, malformed, or mismatched signatures. Full code: the `finatic-webhooks` skill.
+2. **Deduplicate** on `eventId` before applying side effects, and keep seen ids at least 7 days. Retries and
+   redeliveries reuse the same `eventId`.
 3. **Acknowledge fast** with a 2xx and process asynchronously. Finatic retries timeouts, transport errors, and non-2xx
    responses with exponential backoff and jitter.
 4. **Handle out-of-order delivery.** `eventId` carries no order. Order per resource by `data.resourceMetadata.sequence`
@@ -221,10 +225,10 @@ browser `FinaticConnect.init(token, undefined, { apiEnvironment: 'sandbox' })` a
 
 **Orders.** A normal sandbox **market** order (e.g. `AAPL`) is stored and fills in full right after it is accepted at
 100.00: the order reads `FILLED`, one fill is on `/fills`, and `order.created`, `order.filled`, `order.fill.created`
-fire. Limit/stop orders stay open until you cancel them. The scenario symbols `FNTC.PARTIAL` (partial fill),
-`FNTC.REJECT` (409 `BROKER_ORDER_REJECTED`), `FNTC.REAUTH` (409 `CONNECTION_REAUTH_REQUIRED`) and `FNTC.DELAYED`
-(accepted after a delay, not filled) only shape the response: **no stored order or fill, no webhooks**. They test
-order handling, never a journal import. See `get_doc("/docs/quick-start/sandbox")`.
+fire. Limit/stop orders stay open until you cancel them. The scenario symbols differ: `FNTC.REJECT` (409 `BROKER_ORDER_REJECTED`) and `FNTC.REAUTH` (409
+`CONNECTION_REAUTH_REQUIRED`) are response-only (no stored order, no webhooks). `FNTC.PARTIAL` stores an order that is
+left half filled, and `FNTC.DELAYED` answers after a delay and stores a normal open order; both fire order webhooks
+(`order.created`, and `order.updated` for the partial fill). They test order handling, never a journal import. See `get_doc("/docs/quick-start/sandbox")`.
 
 **Expired access.** In Connect, open the connected broker and press **Simulate expired access (sandbox)**: the
 connection goes to `needs_reauth` like a real expiry (`syncStatus: reauth_required`, 409 on orders,
