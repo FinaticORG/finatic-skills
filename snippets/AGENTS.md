@@ -10,7 +10,7 @@ This project uses [Finatic](https://finatic.dev) for brokerage connectivity.
 - Auth: the company API key (`x-api-key`) only creates sessions (`POST /api/v1/sessions`); account routes take the
   session as `x-session-id` (or `Authorization: Bearer <sessionId>`) with the same `User-Agent`. A personal API key
   (individual account) also opens a session (`POST /api/v1/sessions`, acts as its owner) with full access to the
-  owner's own accounts, including account fills; it trades only the accounts its owner allowed for that key (available after the next API release). See
+  owner's own accounts, including account fills; it trades only the accounts its owner allowed for that key See
   https://finatic.dev/docs/quick-start/authentication.
 - After the user signs in on the same URL (company owner or admin), the same MCP also reads this company's setup: `get_my_company`, `get_usage_and_rate_limits`, `list_api_keys` (masked),
   `list_webhook_endpoints`, `get_webhook_deliveries`, `get_theme`, `get_portal_config`, `list_my_integrations`,
@@ -27,7 +27,7 @@ This project uses [Finatic](https://finatic.dev) for brokerage connectivity.
 - The Finatic API key (`fntc_sandbox_` / `fntc_live_`) and webhook secret stay in server-side env vars. Never put them in
   browser code, prompts, logs, or commits.
 - Never use `companyAccountId` as `{accountId}`. Never store provider connection IDs.
-- Webhooks: verify `X-Finatic-Signature` (HMAC-SHA256 of the raw body) before parsing, dedupe on `eventId`, return 2xx
+- Webhooks: verify the raw body before parsing (`Finatic-Signature-V2`: `v2=` HMAC-SHA256 of `<Finatic-Signature-Timestamp>.<raw body>`, any entry matches, reject send times over 5 minutes old; fall back to v1 `Finatic-Signature` / `Finatic-Signature-Previous` over the body), dedupe on `eventId` (keep ids 7 days), return 2xx
   fast, and order per resource by `data.resourceMetadata` (`sequence`/`version`, else `updatedAt`/`eventTime`).
 - Realtime (beta, rolling out): for live updates inside a browser or React Native app, use `finatic.realtime().subscribe({ events, accounts }, handler)`
   (same events as webhooks, scoped to the signed-in user; dedupe on `eventId`). Webhooks stay the backend channel.

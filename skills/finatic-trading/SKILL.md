@@ -4,7 +4,7 @@ description: Place, modify, cancel, and track brokerage orders through Finatic. 
 license: Apache-2.0
 metadata:
   author: Finatic
-  version: "1.2"
+  version: "1.3"
 ---
 
 # Trading with Finatic
@@ -169,8 +169,7 @@ contract symbol from a root.
 
 - Company products: a company API key, Connect, and a grant with `canTrade: true` per account.
 - Individuals trading their own accounts, either way:
-  - A personal API key on a session (`POST /api/v1/sessions`) and the same order routes (available after the next
-    API release). The owner turns on
+  - A personal API key on a session (`POST /api/v1/sessions`) and the same order routes The owner turns on
     **Allow trading** for the key in the dashboard, picks its accounts, and chooses **Confirm each trade** or
     **Trade directly**. In confirm mode an order answers `202` `ORDER_PENDING_CUSTOMER_APPROVAL` with a
     `confirmation_url`; do not resend. Retry with the same `Idempotency-Key` after the owner decides: the order
@@ -197,7 +196,8 @@ block. Do not infer support from a provider-wide trading flag or catalog visibil
 - In sandbox, trading is simulated and fires `order.created`, `order.updated`, and `order.cancelled` webhooks. A
   market order is stored and fills in full at once (100.00), with `order.filled`, `order.fill.created` and a fill on
   `/fills`; limit and stop orders stay open. Broker paper accounts run under `live`. Test failure paths with the
-  symbols `FNTC.PARTIAL`, `FNTC.REJECT`, `FNTC.REAUTH` and `FNTC.DELAYED` (response only: no stored order or fill, no
-  webhooks).
+  symbols `FNTC.REJECT` and `FNTC.REAUTH` (response only: no stored order, no webhooks), `FNTC.PARTIAL` (stores an
+  order left half filled) and `FNTC.DELAYED` (answers after a delay and stores a normal open order). PARTIAL and
+  DELAYED fire order webhooks.
 
 Docs: https://finatic.dev/docs/quick-start/trading
